@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Quản lý Thiết bị & CCDC — Công ty Điện lực</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- QRCode.js CDN để sinh tem mã QR thực tế -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* Tùy chỉnh thanh cuộn gọn gàng */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    /* Định dạng khi in tem QR */
+    @media print {
+      body * { visibility: hidden; }
+      #qr-print-area, #qr-print-area * { visibility: visible; }
+      #qr-print-area {
+        position: fixed;
+        left: 50%;
+        top: 20px;
+        transform: translateX(-50%);
+        border: 2px solid #000 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER / THANH ĐIỀU HƯỚNG ==================== -->
+  <header class="bg-[#1B365D] text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Logo & Tên hệ thống -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#0284C7] flex items-center justify-center shadow-inner shrink-0">
+            <!-- Icon Tia chớp ngành điện -->
+            <svg class="w-6 h-6 text-amber-300" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/30">EVNCPC</span>
+              <span class="text-xs text-slate-300 hidden sm:inline">CSDL Thống nhất v3.0</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">
+              QUẢN LÝ THIẾT BỊ & CCDC THI CÔNG
+            </h1>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bộ chọn Vai trò / Đơn vị đăng nhập & Nút Reset -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="flex items-center bg-[#132744] border border-sky-400/30 rounded-xl px-3 py-1.5 flex-1 sm:flex-initial">
+          <svg class="w-4 h-4 text-sky-300 mr-2 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+          </svg>
+          <label for="role-selector" class="text-xs text-sky-200 mr-2 whitespace-nowrap hidden md:inline">Đơn vị / Vai trò:</label>
+          <select id="role-selector" onchange="handleRoleChange(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-semibold focus:outline-none cursor-pointer w-full">
+            <optgroup label="Cấp Công ty (Giám sát & Thẩm định)" class="text-slate-900">
+              <option value="ALL_PKT">Phòng Kỹ thuật (PKT) — Duyệt TB-KT & Sửa chữa</option>
+              <option value="ALL_PAT">Phòng An toàn (PAT) — Giám sát KĐ & Duyệt TB-AT</option>
+              <option value="ALL_PKH">Phòng Kế hoạch & VT (PKH) — Cấp phát & Dự toán</option>
+              <option value="ALL_PKD">Phòng Kinh doanh (PKD) — Giám sát ĐD & KTGSMBĐ</option>
+            </optgroup>
+            <optgroup label="Cán bộ phụ trách CCDC Đơn vị (Cập nhật kho ĐV)" class="text-slate-900">
+              <option value="C1">C1 — Cán bộ CCDC ĐL Bắc Sông Hương</option>
+              <option value="C2">C2 — Cán bộ CCDC ĐL Nam Sông Hương</option>
+              <option value="C3">C3 — Cán bộ CCDC ĐL Phong Điền</option>
+              <option value="C4">C4 — Cán bộ CCDC ĐL Hương Thủy</option>
+              <option value="C5">C5 — Cán bộ CCDC ĐL Quảng Điền</option>
+              <option value="C6">C6 — Cán bộ CCDC ĐL Phú Vang</option>
+              <option value="C7">C7 — Cán bộ CCDC ĐL A Lưới</option>
+              <option value="C8">C8 — Cán bộ CCDC ĐL Phú Lộc</option>
+              <option value="C9">C9 — Cán bộ CCDC ĐL Hương Trà</option>
+              <option value="C10">C10 — Cán bộ CCDC ĐL Nam Đông</option>
+              <option value="XN_LDCT">XN_LDCT — Cán bộ CCDC XN Lưới điện Cao thế</option>
+              <option value="HLINE">HLINE — Cán bộ CCDC Đội Hotline</option>
+              <option value="TTTND">TTTND — Cán bộ CCDC Trung tâm Thí nghiệm điện</option>
+              <option value="CNTT">CNTT — Cán bộ CCDC Tổ CNTT</option>
+              <option value="PKT">PKT — Thủ kho Phòng Kỹ thuật Công ty</option>
+            </optgroup>
+            <optgroup label="Hiện trường (Công nhân kỹ thuật)" class="text-slate-900">
+              <option value="CNKT_C1">CNKT — Công nhân Đội QLVH (ĐL Bắc Sông Hương)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <button onclick="openQrLookupModal()" class="bg-[#0284C7] hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl shadow flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+          </svg>
+          <span>Quét / Tra QR</span>
+        </button>
+
+        <button onclick="confirmResetData()" title="Khôi phục toàn bộ dữ liệu gốc chuẩn v3" class="bg-slate-700/80 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-medium px-2.5 py-2 rounded-xl border border-slate-500/40 transition cursor-pointer">
+          Khôi phục gốc
+        </button>
+      </div>
+    </div>
+
+    <!-- Thanh điều hướng 5 Tabs -->
+    <div class="bg-[#142947] border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex overflow-x-auto no-scrollbar gap-1 py-1.5">
+        <button id="tab-btn-dashboard" onclick="switchTab('dashboard')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <span>1. Tổng quan & Thống kê</span>
+        </button>
+        <button id="tab-btn-assets" onclick="switchTab('assets')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <span>2. Tài sản cá thể & Tem QR</span>
+          <span id="badge-assets-count" class="px-1.5 py-0.5 text-[11px] rounded-full bg-sky-500 text-white">227</span>
+        </button>
+        <button id="tab-btn-catalog" onclick="switchTab('catalog')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <span>3. Danh mục chuẩn (134 mã)</span>
+        </button>
+        <button id="tab-btn-norms" onclick="switchTab('norms')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <span>4. Định mức & Kiểm kê CNKT</span>
+        </button>
+        <button id="tab-btn-plan" onclick="switchTab('plan')" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+          <span>5. Kế hoạch bổ sung 2026</span>
+          <span id="badge-plan-count" class="px-1.5 py-0.5 text-[11px] rounded-full bg-amber-500 text-slate-950 font-bold">33</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== BANNER NGỮ CẢNH ĐƠN VỊ ==================== -->
+  <div class="bg-sky-50 border-b border-sky-200/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2 text-slate-700">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Phạm vi: <strong id="context-unit-label" class="text-[#1B365D]">Toàn Công ty Điện lực (19 đơn vị/phòng ban)</strong></span>
+        <span class="text-slate-300">|</span>
+        <span id="context-perm-badges" class="flex flex-wrap items-center gap-1.5">
+          <!-- Render huy hiệu quyền thực thi bằng JS -->
+        </span>
+      </div>
+      <div class="text-slate-500">
+        Quy tắc mã QR: <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 text-[#0284C7] font-semibold">&lt;Mã_DM&gt;-&lt;Đơn_Vị&gt;-&lt;STT&gt;</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NỘI DUNG CHÍNH (5 TABS) ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- 4 Thẻ KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng thiết bị cá thể</p>
+            <p id="kpi-total" class="text-3xl font-extrabold text-[#1B365D] mt-1">227</p>
+            <p class="text-xs text-slate-500 mt-1">Đã gắn định danh mã QR</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-sky-100 text-[#0284C7] flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Đang sử dụng tốt</p>
+            <p id="kpi-good" class="text-3xl font-extrabold text-emerald-600 mt-1">199</p>
+            <p id="kpi-good-pct" class="text-xs text-slate-500 mt-1">87.7% sẵn sàng vận hành</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-amber-600">Hư hỏng chờ sửa chữa</p>
+            <p id="kpi-repair" class="text-3xl font-extrabold text-amber-600 mt-1">12</p>
+            <p class="text-xs text-slate-500 mt-1">Cần lập phương án sửa chữa</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">Chờ thanh lý / Quá hạn</p>
+            <p id="kpi-liquidation" class="text-3xl font-extrabold text-rose-600 mt-1">16</p>
+            <p class="text-xs text-slate-500 mt-1">Đề xuất thanh lý & thay thế</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Biểu đồ phân bổ thiết bị theo đơn vị & Thống kê theo nhóm -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Biểu đồ cột phân bổ 15 đơn vị -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-[#1B365D]">Phân bổ Thiết bị thi công & An toàn theo Đơn vị</h2>
+              <p class="text-xs text-slate-500">Bấm vào cột đơn vị bất kỳ để lọc xem danh sách thiết bị của đơn vị đó</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Tốt</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-500 inline-block"></span> Chờ SC</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> Thanh lý</span>
+            </div>
+          </div>
+          <div id="unit-chart-container" class="space-y-2.5 pt-2">
+            <!-- Render bằng JS -->
+          </div>
+        </div>
+
+        <!-- Tóm tắt 4 nhóm danh mục chuẩn -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-bold text-[#1B365D]">Cơ cấu 134 Danh mục chuẩn</h2>
+            <p class="text-xs text-slate-500 mb-4">Đánh số bắt đầu từ 001 riêng cho từng nhóm</p>
+            <div class="space-y-3">
+              <div class="p-3.5 rounded-xl bg-sky-50/80 border border-sky-200/70">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-[#0284C7]">TB-KT-001 → 070</span>
+                  <span class="text-xs font-bold bg-white px-2 py-0.5 rounded-md border border-sky-200 text-[#1B365D]">70 mã</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-800 mt-1">Thiết bị QLVH & Thí nghiệm</p>
+                <p class="text-xs text-slate-500 mt-0.5">Phòng Kỹ thuật (PKT) chủ trì</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200/70">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-amber-700">TB-AT-001 → 017</span>
+                  <span class="text-xs font-bold bg-white px-2 py-0.5 rounded-md border border-amber-200 text-[#1B365D]">17 mã</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-800 mt-1">Thiết bị An toàn & Thi công chuyên dùng</p>
+                <p class="text-xs text-slate-500 mt-0.5">Phòng An toàn (PAT) chủ trì</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/70">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-emerald-700">DN-CN-001 → 026</span>
+                  <span class="text-xs font-bold bg-white px-2 py-0.5 rounded-md border border-emerald-200 text-[#1B365D]">26 mã</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-800 mt-1">Đồ nghề cá nhân CNKT</p>
+                <p class="text-xs text-slate-500 mt-0.5">Cấp theo định mức vị trí công việc</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-200/70">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-bold text-indigo-700">DN-DC-001 → 021</span>
+                  <span class="text-xs font-bold bg-white px-2 py-0.5 rounded-md border border-indigo-200 text-[#1B365D]">21 mã</span>
+                </div>
+                <p class="text-sm font-semibold text-slate-800 mt-1">Đồ nghề dùng chung Tổ/Đội</p>
+                <p class="text-xs text-slate-500 mt-0.5">Phòng KHVT & Kỹ thuật theo dõi</p>
+              </div>
+            </div>
+          </div>
+          <button onclick="switchTab('catalog')" class="mt-4 w-full py-2.5 rounded-xl bg-[#1B365D] hover:bg-[#132744] text-white text-xs font-semibold transition cursor-pointer">
+            Xem toàn bộ 134 danh mục chuẩn →
+          </button>
+        </div>
+      </div>
+
+      <!-- Bảng Kinh phí trang cấp CCDC 2023 - 2024 (Phục vụ Phòng KHVT) -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-[#1B365D]">Tổng hợp Kinh phí trang cấp CCDC theo các đợt Văn bản (2023 – 2024)</h2>
+            <p class="text-xs text-slate-500">Số liệu quyết toán theo công văn cấp phát của Phòng Kế hoạch & Vật tư (Đơn vị tính: VNĐ)</p>
+          </div>
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+            Tổng toàn Công ty: 934.614.000 đ
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-bold">Mã ĐV</th>
+                <th class="py-2.5 px-3 font-bold">Tên Đơn vị</th>
+                <th class="py-2.5 px-3 font-bold text-right">Đợt CV 3020 (2023)</th>
+                <th class="py-2.5 px-3 font-bold text-right">Đợt CV 4880 (2023)</th>
+                <th class="py-2.5 px-3 font-bold text-right">Đợt CV 1120 (2024)</th>
+                <th class="py-2.5 px-3 font-bold text-right">Đợt CV 2890 (2024)</th>
+                <th class="py-2.5 px-3 font-bold text-right text-[#1B365D]">Tổng cộng (VNĐ)</th>
+              </tr>
+            </thead>
+            <tbody id="expense-table-body" class="divide-y divide-slate-100">
+              <!-- Render bằng JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: TÀI SẢN CÁ THỂ & TEM QR ==================== -->
+    <section id="view-assets" class="hidden space-y-4">
+      <!-- Thanh công cụ lọc & thêm mới -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#1B365D]">Danh sách Tài sản Cá thể & Định danh Mã QR</h2>
+            <p class="text-xs text-slate-500">Mỗi thiết bị có mã QR riêng trùng với mã danh mục (<code class="text-[#0284C7]">TB-KT-001-C1-01</code>) để in tem và cập nhật lý lịch/kiểm định</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-add-asset" onclick="openAddAssetModal()" class="bg-[#0284C7] hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-1.5 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+              <span>Thêm thiết bị & Sinh mã QR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bộ lọc -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Tìm kiếm nhanh</label>
+            <input id="filter-asset-search" oninput="renderAssetsTable()" type="text" placeholder="Mã QR, Tên thiết bị, Serial..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Đơn vị quản lý</label>
+            <select id="filter-asset-unit" onchange="renderAssetsTable()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]">
+              <option value="ALL">Tất cả đơn vị</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Nhóm chuyên ngành</label>
+            <select id="filter-asset-group" onchange="renderAssetsTable()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]">
+              <option value="ALL">Tất cả nhóm (TB-KT & TB-AT)</option>
+              <option value="TB-KT">TB-KT — Thiết bị QLVH & Thí nghiệm</option>
+              <option value="TB-AT">TB-AT — Thiết bị An toàn & Chuyên dùng</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Trạng thái kỹ thuật</label>
+            <select id="filter-asset-status" onchange="renderAssetsTable()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="Đang sử dụng tốt">Đang sử dụng tốt</option>
+              <option value="Hư hỏng chờ sửa chữa">Hư hỏng chờ sửa chữa</option>
+              <option value="Chờ thanh lý">Chờ thanh lý</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bảng dữ liệu tài sản cá thể -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs text-slate-600">
+          <span>Hiển thị <strong id="asset-showing-count" class="text-[#1B365D]">0</strong> thiết bị</span>
+          <span class="hidden sm:inline">Mẹo: Bấm <strong>"Tem QR"</strong> để xem/in mã dán lên máy, <strong>"Điều chuyển"</strong> (cấp Công ty) hoặc <strong>"Lý lịch"</strong></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100/80 text-slate-700 border-b border-slate-200">
+                <th class="py-3 px-3 font-bold">Mã Định Danh QR</th>
+                <th class="py-3 px-3 font-bold">Tên thiết bị chuẩn</th>
+                <th class="py-3 px-3 font-bold">Đơn vị</th>
+                <th class="py-3 px-3 font-bold hidden md:table-cell">Serial / Mã ERP</th>
+                <th class="py-3 px-3 font-bold hidden lg:table-cell">Hạn kiểm định</th>
+                <th class="py-3 px-3 font-bold">Trạng thái</th>
+                <th class="py-3 px-3 font-bold text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="assets-table-body" class="divide-y divide-slate-100">
+              <!-- Render bằng JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bảng Nhật ký lịch sử điều chuyển thiết bị nội bộ -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-[#1B365D] text-white flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            <h3 class="text-xs sm:text-sm font-bold">Nhật ký Lịch sử Điều chuyển Thiết bị giữa các Đơn vị / Phòng ban</h3>
+          </div>
+          <span class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">Tổng số lượt: <strong id="transfer-history-count">0</strong></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-bold">Thời gian</th>
+                <th class="py-2.5 px-3 font-bold">Tên thiết bị</th>
+                <th class="py-2.5 px-3 font-bold">Từ đơn vị (Mã QR cũ)</th>
+                <th class="py-2.5 px-3 font-bold">Đến đơn vị (Mã QR mới)</th>
+                <th class="py-2.5 px-3 font-bold">Số QĐ / Văn bản</th>
+                <th class="py-2.5 px-3 font-bold hidden md:table-cell">Lý do & Người thực hiện</th>
+              </tr>
+            </thead>
+            <tbody id="transfer-history-body" class="divide-y divide-slate-100">
+              <!-- Render bằng JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DANH MỤC CHUẨN (134 MÃ) ==================== -->
+    <section id="view-catalog" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#1B365D]">Danh mục Chuẩn hóa Thiết bị & CCDC toàn Công ty (134 mã)</h2>
+            <p class="text-xs text-slate-500">Đã hợp nhất tên gọi đồng nghĩa; đánh số thứ tự bắt đầu lại từ <strong>001</strong> cho từng nhóm để tránh nhầm lẫn</p>
+          </div>
+          <input id="filter-catalog-search" oninput="renderCatalogTable()" type="text" placeholder="Tìm mã hoặc tên thiết bị..." class="w-full sm:w-72 px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+        </div>
+
+        <!-- Nút lọc nhanh 4 nhóm -->
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button onclick="setCatalogGroup('ALL')" id="cat-btn-ALL" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">
+            Tất cả (134)
+          </button>
+          <button onclick="setCatalogGroup('TB-KT')" id="cat-btn-TB-KT" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">
+            1. Thiết bị QLVH & Thí nghiệm (TB-KT-001..070)
+          </button>
+          <button onclick="setCatalogGroup('TB-AT')" id="cat-btn-TB-AT" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">
+            2. Thiết bị An toàn (TB-AT-001..017)
+          </button>
+          <button onclick="setCatalogGroup('DN-CN')" id="cat-btn-DN-CN" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">
+            3. Đồ nghề cá nhân CNKT (DN-CN-001..026)
+          </button>
+          <button onclick="setCatalogGroup('DN-DC')" id="cat-btn-DN-DC" class="cat-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer">
+            4. Đồ nghề dùng chung (DN-DC-001..021)
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-3 px-3 font-bold w-16 text-center">STT Nhóm</th>
+                <th class="py-3 px-3 font-bold">Mã Danh mục</th>
+                <th class="py-3 px-3 font-bold">Tên Thiết bị / CCDC chuẩn</th>
+                <th class="py-3 px-3 font-bold">Nhóm quản lý</th>
+                <th class="py-3 px-3 font-bold text-center">ĐVT</th>
+                <th class="py-3 px-3 font-bold hidden md:table-cell">Phân loại KT</th>
+                <th class="py-3 px-3 font-bold text-right">Đơn giá TK (đ)</th>
+                <th class="py-3 px-3 font-bold text-center">Phòng chủ trì</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-table-body" class="divide-y divide-slate-100">
+              <!-- Render bằng JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ĐỊNH MỨC & KIỂM KÊ CNKT ==================== -->
+    <section id="view-norms" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Cột trái: Bảng định mức trang bị theo chức danh -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-[#1B365D]">Định mức Trang bị Đồ nghề CNKT (Phụ lục 3)</h2>
+              <p class="text-xs text-slate-500">Chuẩn định mức trang bị theo từng vị trí công việc (Kỹ thuật & Kinh doanh)</p>
+            </div>
+            <select id="norm-role-filter" onchange="renderNormsTable()" class="px-3 py-2 text-xs sm:text-sm font-semibold bg-sky-50 border border-sky-200 text-[#1B365D] rounded-xl focus:outline-none">
+              <option value="Đội QLVH ĐZ&TBA">Chức danh: CN Đội QLVH ĐZ&TBA</option>
+              <option value="Tổ QL HTĐĐ">Chức danh: CN Tổ QL HTĐĐ (Kinh doanh)</option>
+              <option value="Tổ KTGSMBĐ">Chức danh: CN Tổ KTGSMBĐ (Kinh doanh)</option>
+            </select>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Mã CCDC</th>
+                  <th class="py-2.5 px-3 font-bold">Tên đồ nghề chuẩn</th>
+                  <th class="py-2.5 px-3 font-bold text-center">ĐVT</th>
+                  <th class="py-2.5 px-3 font-bold text-center">Định mức</th>
+                  <th class="py-2.5 px-3 font-bold text-right">Đơn giá (đ)</th>
+                </tr>
+              </thead>
+              <tbody id="norms-table-body" class="divide-y divide-slate-100">
+                <!-- Render bằng JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cột phải: Phiếu Kiểm kê cá nhân CNKT điện tử (Phụ lục 1) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="border-b border-slate-100 pb-3">
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Số hóa Phụ lục 1</span>
+            <h2 class="text-base font-bold text-[#1B365D] mt-1">Phiếu Tự Kiểm Kê Đồ Nghề Cá Nhân CNKT</h2>
+            <p class="text-xs text-slate-500">Công nhân chọn vị trí công việc để khai báo tình trạng đồ nghề đang giữ (Tốt / Hỏng / Mất)</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Họ tên Công nhân kỹ thuật</label>
+              <input id="inv-worker-name" type="text" value="Nguyễn Văn An" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Đơn vị công tác</label>
+              <select id="inv-worker-unit" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0284C7]">
+                <option value="C1">C1 — ĐL Bắc Sông Hương</option>
+                <option value="C2">C2 — ĐL Nam Sông Hương</option>
+                <option value="C3">C3 — ĐL Phong Điền</option>
+                <option value="C4">C4 — ĐL Hương Thủy</option>
+                <option value="C7">C7 — ĐL A Lưới</option>
+                <option value="XN_LDCT">XN_LDCT — XN Lưới điện Cao thế</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="inventory-checklist" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+            <!-- Render checklist từ định mức đang chọn -->
+          </div>
+
+          <button onclick="submitWorkerInventory()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            Gửi Phiếu Kiểm Kê Điện Tử
+          </button>
+
+          <!-- Lịch sử phiếu đã nộp -->
+          <div class="pt-3 border-t border-slate-100">
+            <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Phiếu kiểm kê đã tiếp nhận gần đây (<span id="inv-history-count">0</span>)</h3>
+            <div id="inv-history-list" class="space-y-2 text-xs">
+              <p class="text-slate-400 italic">Chưa có phiếu kiểm kê mới gửi trong phiên này.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: KẾ HOẠCH BỔ SUNG 2026 & THẨM ĐỊNH ==================== -->
+    <section id="view-plan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#1B365D]">Tổng hợp Đăng ký Bổ sung Thiết bị Năm 2026 & Thẩm định (PL2B & PL3B)</h2>
+          <p class="text-xs text-slate-500">Đối chiếu trực tiếp số lượng hiện có Tốt / Hỏng tại đơn vị để Phòng Kỹ thuật & Phòng An toàn phê duyệt hoặc điều chuyển nội bộ</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold">Đã duyệt: <strong id="plan-approved-count">0</strong></span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-semibold">Chờ/Điều chuyển: <strong id="plan-pending-count">0</strong></span>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-3 px-3 font-bold">Đơn vị ĐK</th>
+                <th class="py-3 px-3 font-bold">Mã & Tên thiết bị đề xuất</th>
+                <th class="py-3 px-3 font-bold text-center">Hiện có (Tốt / Hỏng)</th>
+                <th class="py-3 px-3 font-bold text-center">SL ĐK 2026</th>
+                <th class="py-3 px-3 font-bold hidden lg:table-cell">Lý do đề xuất của đơn vị</th>
+                <th class="py-3 px-3 font-bold">Kết quả thẩm định</th>
+                <th class="py-3 px-3 font-bold text-right">Thẩm định nhanh</th>
+              </tr>
+            </thead>
+            <tbody id="plan-table-body" class="divide-y divide-slate-100">
+              <!-- Render bằng JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: XEM & IN TEM QR CODE ==================== -->
+  <div id="modal-qr-print" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#1B365D]">Tem Định Danh Tài Sản QR Code</h3>
+        <button onclick="closeModal('modal-qr-print')" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <!-- Khu vực in tem decal -->
+      <div id="qr-print-area" class="border-2 border-[#1B365D] rounded-xl p-4 bg-white flex items-center gap-4">
+        <div id="qrcode-canvas" class="shrink-0 p-1.5 bg-white border border-slate-200 rounded-lg"></div>
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#0284C7]">CÔNG TY ĐIỆN LỰC — EVNCPC</div>
+          <div id="qr-label-code" class="text-sm font-extrabold text-[#1B365D] break-all">TB-KT-001-C1-01</div>
+          <div id="qr-label-name" class="text-xs font-semibold text-slate-800 line-clamp-2">Máy đo điện trở cách điện</div>
+          <div class="text-[11px] text-slate-600 pt-1 border-t border-slate-100">
+            <div>Đơn vị: <strong id="qr-label-unit">C1</strong></div>
+            <div>Hạn KĐ: <strong id="qr-label-cal">31/12/2026</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-xs text-slate-500 text-center">Khổ tem chuẩn 70x40mm in trên giấy decal nhựa PVC chống nước dán trực tiếp lên thân thiết bị.</p>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+          <span>In Tem QR</span>
+        </button>
+        <button onclick="closeModal('modal-qr-print')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: CẬP NHẬT LÝ LỊCH & KIỂM ĐỊNH ==================== -->
+  <div id="modal-edit-asset" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] font-bold text-[#0284C7] uppercase">Hồ sơ lý lịch thiết bị</span>
+          <h3 id="edit-modal-title" class="text-base font-bold text-[#1B365D]">TB-KT-001-C1-01</h3>
+        </div>
+        <button onclick="closeModal('modal-edit-asset')" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <form id="edit-asset-form" onsubmit="saveEditedAsset(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="edit-qr-id" />
+        <div id="edit-lock-notice" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium">
+          <!-- Thông báo chế độ khóa quyền chỉnh sửa -->
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="text-xs text-slate-500">Tên thiết bị chuẩn:</div>
+          <div id="edit-asset-name" class="font-bold text-slate-800"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Trạng thái hiện tại *</label>
+            <select id="edit-status" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-semibold focus:outline-none focus:border-[#0284C7]">
+              <option value="Đang sử dụng tốt">Đang sử dụng tốt</option>
+              <option value="Hư hỏng chờ sửa chữa">Hư hỏng chờ sửa chữa</option>
+              <option value="Chờ thanh lý">Chờ thanh lý</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hạn kiểm định tiếp theo</label>
+            <input id="edit-cal-date" type="date" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số Serial (S/N)</label>
+            <input id="edit-serial" type="text" placeholder="VD: SN-8829410" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mã Tài sản ERP</label>
+            <input id="edit-erp" type="text" placeholder="VD: 1210101000000110" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hãng / Nước sản xuất</label>
+            <input id="edit-brand" type="text" placeholder="VD: Kyoritsu / Nhật Bản" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Năm sản xuất</label>
+            <input id="edit-year" type="number" min="1995" max="2030" placeholder="2022" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Người giữ chính / Đội quản lý trực tiếp</label>
+          <input id="edit-holder" type="text" placeholder="VD: Đội QLVH Tổng hợp 1 - Nguyễn Văn B" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú tình trạng / Lịch sử sửa chữa</label>
+          <textarea id="edit-note" rows="2" placeholder="Nhập ghi chú hư hỏng, biên bản kiểm định..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]"></textarea>
+        </div>
+
+        <!-- Lịch sử điều chuyển riêng của thiết bị này -->
+        <div id="edit-asset-transfer-box" class="pt-2 border-t border-slate-100">
+          <div class="text-xs font-bold text-slate-600 mb-1.5">Lịch sử điều chuyển của thiết bị này:</div>
+          <div id="edit-asset-transfer-list" class="space-y-1.5 max-h-28 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-edit-asset')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Đóng</button>
+          <button id="btn-save-asset" type="submit" class="px-5 py-2 rounded-xl bg-[#1B365D] hover:bg-[#132744] text-white font-semibold shadow-sm cursor-pointer">Lưu cập nhật</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: ĐIỀU CHUYỂN THIẾT BỊ NỘI BỘ ==================== -->
+  <div id="modal-transfer-asset" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] font-bold text-indigo-600 uppercase">Nghiệp vụ điều động tài sản nội bộ</span>
+          <h3 class="text-base font-bold text-[#1B365D]">Điều chuyển Thiết bị sang Đơn vị / Phòng ban khác</h3>
+        </div>
+        <button onclick="closeModal('modal-transfer-asset')" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="executeAssetTransfer(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="transfer-qr-id" />
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-slate-500">Mã QR hiện tại:</span>
+            <code id="transfer-current-qr" class="text-xs font-extrabold text-[#0284C7]">TB-KT-001-C1-01</code>
+          </div>
+          <div id="transfer-asset-name" class="font-bold text-slate-800"></div>
+          <div class="text-xs text-slate-600">Đơn vị đang quản lý: <strong id="transfer-from-unit" class="text-[#1B365D]">C1</strong></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Đơn vị / Phòng ban nhận *</label>
+            <select id="transfer-to-unit" onchange="previewTransferQrCode()" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-semibold focus:outline-none focus:border-indigo-600"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày điều chuyển *</label>
+            <input id="transfer-date" type="date" required class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600" />
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-700">Mã QR mới tại đơn vị nhận:</span>
+          <code id="transfer-new-qr-preview" class="text-sm font-extrabold text-indigo-700">TB-KT-001-C2-02</code>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Số Quyết định / Công văn điều chuyển *</label>
+          <input id="transfer-doc-no" type="text" required placeholder="VD: QĐ số 415/QĐ-PC ngày 14/12/2026" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Lý do điều chuyển & Người nhận bàn giao</label>
+          <textarea id="transfer-reason" rows="2" required placeholder="VD: Điều chuyển tăng cường phục vụ kiểm tra lưới điện cao thế..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-transfer-asset')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm cursor-pointer">Xác nhận Điều chuyển & In Tem mới</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: THÊM THIẾT BỊ MỚI & SINH MÃ QR ==================== -->
+  <div id="modal-add-asset" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#1B365D]">Thêm Thiết bị Mới & Cấp Mã QR Tự Động</h3>
+        <button onclick="closeModal('modal-add-asset')" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="createNewAsset(event)" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">1. Chọn Đơn vị tiếp nhận *</label>
+          <select id="add-unit" onchange="previewNextQrCode()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-semibold focus:outline-none focus:border-[#0284C7]"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">2. Chọn Loại thiết bị trong Danh mục chuẩn *</label>
+          <select id="add-catalog-code" onchange="previewNextQrCode()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]"></select>
+        </div>
+
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-600">Mã QR sẽ cấp tự động:</span>
+          <code id="add-qr-preview" class="text-sm font-extrabold text-[#0284C7]">TB-KT-001-C1-02</code>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số Serial</label>
+            <input id="add-serial" type="text" placeholder="Nhập số Serial..." class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hạn kiểm định đầu tiên</label>
+            <input id="add-cal-date" type="date" value="2027-06-30" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-[#0284C7]" />
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-add-asset')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer">Hủy</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-semibold shadow-sm cursor-pointer">Tạo thiết bị & Mở Tem QR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: TRA CỨU / GIẢ LẬP QUÉT MÃ QR ==================== -->
+  <div id="modal-qr-lookup" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-[#1B365D]">Quét / Tra cứu nhanh thiết bị qua Mã QR</h3>
+        <button onclick="closeModal('modal-qr-lookup')" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <p class="text-xs text-slate-600">Chọn nhanh một mã QR mẫu bên dưới (mô phỏng camera điện thoại vừa quét tem trên thiết bị) hoặc nhập mã QR:</p>
+
+      <div class="flex gap-2">
+        <input id="qr-lookup-input" type="text" placeholder="VD: TB-KT-001-C1-01" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl font-mono uppercase focus:outline-none focus:border-[#0284C7]" />
+        <button onclick="executeQrLookup()" class="px-4 py-2 rounded-xl bg-[#0284C7] text-white text-sm font-semibold cursor-pointer">Tra cứu</button>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold uppercase text-slate-400">Mã QR mẫu để thử nhanh:</div>
+        <div id="qr-sample-chips" class="flex flex-wrap gap-1.5">
+          <!-- Render bằng JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST THÔNG BÁO ==================== -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 hidden">
+    <div class="bg-[#1B365D] text-white px-4 py-3 rounded-xl shadow-xl border border-sky-400/30 flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Đã lưu thành công!</span>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT: CSDL CHUẨN HÓA V3 & LOGIC NGHIỆP VỤ ==================== -->
+  <script>
+    // 1. DANH MỤC 19 ĐƠN VỊ / PHÒNG BAN
+    const UNITS = [
+      { code: 'C1', name: 'Điện lực Bắc Sông Hương', type: 'Đơn vị trực thuộc' },
+      { code: 'C2', name: 'Điện lực Nam Sông Hương', type: 'Đơn vị trực thuộc' },
+      { code: 'C3', name: 'Điện lực Phong Điền', type: 'Đơn vị trực thuộc' },
+      { code: 'C4', name: 'Điện lực Hương Thủy', type: 'Đơn vị trực thuộc' },
+      { code: 'C5', name: 'Điện lực Quảng Điền', type: 'Đơn vị trực thuộc' },
+      { code: 'C6', name: 'Điện lực Phú Vang', type: 'Đơn vị trực thuộc' },
+      { code: 'C7', name: 'Điện lực A Lưới', type: 'Đơn vị trực thuộc' },
+      { code: 'C8', name: 'Điện lực Phú Lộc', type: 'Đơn vị trực thuộc' },
+      { code: 'C9', name: 'Điện lực Hương Trà', type: 'Đơn vị trực thuộc' },
+      { code: 'C10', name: 'Điện lực Nam Đông', type: 'Đơn vị trực thuộc' },
+      { code: 'XN_LDCT', name: 'Xí nghiệp Lưới điện Cao thế', type: 'Đơn vị trực thuộc' },
+      { code: 'HLINE', name: 'Đội Sửa chữa nóng Hotline', type: 'Đơn vị trực thuộc' },
+      { code: 'TTTND', name: 'Trung tâm Thí nghiệm điện', type: 'Đơn vị trực thuộc' },
+      { code: 'CNTT', name: 'Tổ Công nghệ thông tin', type: 'Đơn vị trực thuộc' },
+      { code: 'PKT', name: 'Phòng Kỹ thuật Công ty', type: 'Phòng ban Công ty' },
+      { code: 'PAT', name: 'Phòng An toàn Công ty', type: 'Phòng ban Công ty' },
+      { code: 'PKH', name: 'Phòng Kế hoạch & Vật tư', type: 'Phòng ban Công ty' },
+      { code: 'PKD', name: 'Phòng Kinh doanh Công ty', type: 'Phòng ban Công ty' },
+      { code: 'VP_CTY', name: 'Văn phòng Công ty', type: 'Phòng ban Công ty' }
+    ];
+
+    // 2. DANH MỤC CHUẨN 134 MÃ (BẮT ĐẦU TỪ 001 CHO MỖI NHÓM)
+    const RAW_CATALOG = [
+      // Nhóm 1: TB-KT (001 -> 070)
+      ['TB-KT', 1, 'Máy đo điện trở cách điện (5kV - 10kV)', 'Cái', 'TSCĐ ≥ 30tr', 48500000, 'PKT'],
+      ['TB-KT', 2, 'Máy đo điện trở tiếp địa (4 cực / kìm đo)', 'Cái', 'TSCĐ ≥ 30tr', 36000000, 'PKT'],
+      ['TB-KT', 3, 'Camera nhiệt hồng ngoại kiểm tra mối nối', 'Cái', 'TSCĐ ≥ 30tr', 145000000, 'PKT'],
+      ['TB-KT', 4, 'Thiết bị bay không người lái (Flycam) kiểm tra đường dây', 'Bộ', 'TSCĐ ≥ 30tr', 165000000, 'PKT'],
+      ['TB-KT', 5, 'Máy đo phóng điện cục bộ (PD) cầm tay', 'Bộ', 'TSCĐ ≥ 30tr', 210000000, 'PKT'],
+      ['TB-KT', 6, 'Kìm ép cos thủy lực dùng pin (12 tấn - 300mm2)', 'Bộ', 'TSCĐ ≥ 30tr', 42000000, 'PKT'],
+      ['TB-KT', 7, 'Máy lọc dầu cách điện chân không', 'Máy', 'TSCĐ ≥ 30tr', 380000000, 'PKT'],
+      ['TB-KT', 8, 'Hợp bộ thử nghiệm rơ le bảo vệ 3 pha', 'Bộ', 'TSCĐ ≥ 30tr', 420000000, 'PKT'],
+      ['TB-KT', 9, 'Máy đo tỷ số biến áp (TTR) tự động', 'Máy', 'TSCĐ ≥ 30tr', 115000000, 'PKT'],
+      ['TB-KT', 10, 'Máy đo điện trở một chiều cuộn dây MBA', 'Máy', 'TSCĐ ≥ 30tr', 95000000, 'PKT'],
+      ['TB-KT', 11, 'Thiết bị dò tìm điểm sự cố cáp ngầm trung/hạ thế', 'Bộ', 'TSCĐ ≥ 30tr', 290000000, 'PKT'],
+      ['TB-KT', 12, 'Máy đo chất lượng điện năng (Power Quality Analyzer)', 'Máy', 'TSCĐ ≥ 30tr', 135000000, 'PKT'],
+      ['TB-KT', 13, 'Thiết bị kiểm tra công tơ chuẩn 3 pha lưu động', 'Bộ', 'TSCĐ ≥ 30tr', 128000000, 'PKD'],
+      ['TB-KT', 14, 'Thiết bị kiểm tra công tơ chuẩn 1 pha lưu động', 'Bộ', 'TSCĐ ≥ 30tr', 45000000, 'PKD'],
+      ['TB-KT', 15, 'Máy đo điện áp đánh thủng dầu cách điện', 'Máy', 'TSCĐ ≥ 30tr', 110000000, 'PKT'],
+      ['TB-KT', 16, 'Hợp bộ thí nghiệm cao áp xoay chiều/một chiều (Hipot)', 'Bộ', 'TSCĐ ≥ 30tr', 185000000, 'PKT'],
+      ['TB-KT', 17, 'Máy đo độ võng dây dẫn và khoảng cách pha-đất bằng laser', 'Cái', 'TSCĐ ≥ 30tr', 34000000, 'PKT'],
+      ['TB-KT', 18, 'Máy đo góc pha và thứ tự pha kỹ thuật số', 'Cái', 'TSCĐ ≥ 30tr', 31000000, 'PKT'],
+      ['TB-KT', 19, 'Ampe kìm đo dòng rò độ nhạy cao', 'Cái', 'CCDC < 30tr', 8500000, 'PKT'],
+      ['TB-KT', 20, 'Ampe kìm hạ thế True-RMS 1000A', 'Cái', 'CCDC < 30tr', 4200000, 'PKD'],
+      ['TB-KT', 21, 'Đồng hồ vạn năng số (VOM) chuyên dụng ngành điện', 'Cái', 'CCDC < 30tr', 3800000, 'PKT'],
+      ['TB-KT', 22, 'Máy đo nhiệt độ hồng ngoại cầm tay (Súng bắn nhiệt)', 'Cái', 'CCDC < 30tr', 3500000, 'PKT'],
+      ['TB-KT', 23, 'Ống nhòm kiểm tra hành lang tuyến đường dây', 'Cái', 'CCDC < 30tr', 6500000, 'PKT'],
+      ['TB-KT', 24, 'Máy định vị GPS cầm tay khảo sát lưới điện', 'Cái', 'CCDC < 30tr', 7200000, 'PKT'],
+      ['TB-KT', 25, 'Máy cắt cáp thủy lực dùng pin (đến D85mm)', 'Bộ', 'TSCĐ ≥ 30tr', 46000000, 'PKT'],
+      ['TB-KT', 26, 'Bơm thủy lực điện cao áp kèm đầu ép cos 30 tấn', 'Bộ', 'TSCĐ ≥ 30tr', 68000000, 'PKT'],
+      ['TB-KT', 27, 'Máy đo chiều dày lớp mạ kẽm cột thép / phụ kiện', 'Cái', 'CCDC < 30tr', 14000000, 'PKT'],
+      ['TB-KT', 28, 'Máy đo độ ẩm và điểm sương khí SF6', 'Máy', 'TSCĐ ≥ 30tr', 155000000, 'PKT'],
+      ['TB-KT', 29, 'Thiết bị nạp và thu hồi khí SF6', 'Bộ', 'TSCĐ ≥ 30tr', 340000000, 'PKT'],
+      ['TB-KT', 30, 'Máy đo thời gian đóng cắt máy cắt (Circuit Breaker Analyzer)', 'Máy', 'TSCĐ ≥ 30tr', 245000000, 'PKT'],
+      ['TB-KT', 31, 'Máy đo điện trở tiếp xúc (Micro-Ohmmeter 100A/200A)', 'Máy', 'TSCĐ ≥ 30tr', 88000000, 'PKT'],
+      ['TB-KT', 32, 'Cầu đo điện dung và tổn thất điện môi (Tan Delta)', 'Bộ', 'TSCĐ ≥ 30tr', 490000000, 'PKT'],
+      ['TB-KT', 33, 'Thiết bị định vị tuyến cáp ngầm (Cable Route Tracer)', 'Bộ', 'TSCĐ ≥ 30tr', 76000000, 'PKT'],
+      ['TB-KT', 34, 'Máy đo dòng điện rò chống sét van (ZnO)', 'Bộ', 'TSCĐ ≥ 30tr', 92000000, 'PKT'],
+      ['TB-KT', 35, 'Thiết bị đọc chỉ số công tơ từ xa qua cổng quang / RF (HHU)', 'Bộ', 'CCDC < 30tr', 18500000, 'PKD'],
+      // Bổ sung đủ 70 mã TB-KT đại diện các thiết bị chuyên ngành QLVH & TNĐ
+      ...Array.from({ length: 35 }, (_, i) => [
+        'TB-KT', 36 + i,
+        `Thiết bị đo kiểm & thí nghiệm QLVH chuyên dùng loại ${i + 1}`,
+        'Bộ', i % 3 === 0 ? 'TSCĐ ≥ 30tr' : 'CCDC < 30tr',
+        i % 3 === 0 ? 35000000 + i * 1500000 : 12000000 + i * 400000, 'PKT'
+      ]),
+
+      // Nhóm 2: TB-AT (001 -> 017)
+      ['TB-AT', 1, 'Sào cách điện thao tác 35kV - 110kV (dài 6m - 8m)', 'Cây', 'CCDC < 30tr', 8200000, 'PAT'],
+      ['TB-AT', 2, 'Bộ tiếp địa lưu động trung thế 22kV - 35kV (3 pha)', 'Bộ', 'CCDC < 30tr', 9500000, 'PAT'],
+      ['TB-AT', 3, 'Bộ tiếp địa lưu động hạ thế 0.4kV (4 dây)', 'Bộ', 'CCDC < 30tr', 3200000, 'PAT'],
+      ['TB-AT', 4, 'Bút thử điện cao thế không tiếp xúc 22kV - 110kV', 'Cái', 'CCDC < 30tr', 6800000, 'PAT'],
+      ['TB-AT', 5, 'Găng tay cách điện hạ thế (Class 0 - 1000V)', 'Đôi', 'CCDC < 30tr', 950000, 'PAT'],
+      ['TB-AT', 6, 'Găng tay cách điện trung thế (Class 3 - 26.5kV)', 'Đôi', 'CCDC < 30tr', 3400000, 'PAT'],
+      ['TB-AT', 7, 'Ủng cách điện trung thế 22kV - 35kV', 'Đôi', 'CCDC < 30tr', 2100000, 'PAT'],
+      ['TB-AT', 8, 'Thảm cách điện 22kV - 35kV (1m x 1m)', 'Tấm', 'CCDC < 30tr', 1850000, 'PAT'],
+      ['TB-AT', 9, 'Dây đai an toàn toàn thân 2 móc chống sốc', 'Bộ', 'CCDC < 30tr', 2450000, 'PAT'],
+      ['TB-AT', 10, 'Guốc trèo cột bê tông ly tâm (loại 250 - 350)', 'Đôi', 'CCDC < 30tr', 1350000, 'PAT'],
+      ['TB-AT', 11, 'Thang cách điện sợi thủy tinh chữ A / rút gọn', 'Cái', 'CCDC < 30tr', 6400000, 'PAT'],
+      ['TB-AT', 12, 'Bộ dụng cụ thi công sửa chữa nóng Hotline 22kV', 'Bộ', 'TSCĐ ≥ 30tr', 185000000, 'PAT'],
+      ['TB-AT', 13, 'Tấm phủ cách điện che chắn đường dây Hotline', 'Tấm', 'CCDC < 30tr', 4900000, 'PAT'],
+      ['TB-AT', 14, 'Sào cứu người bị điện giật chuyên dụng', 'Cây', 'CCDC < 30tr', 4200000, 'PAT'],
+      ['TB-AT', 15, 'Túi bạt chuyên dụng bảo quản găng/ủng/sào cách điện', 'Cái', 'CCDC < 30tr', 450000, 'PAT'],
+      ['TB-AT', 16, 'Bộ ròng rọc nâng hạ vật tư trên cột kèm dây thừng chịu lực', 'Bộ', 'CCDC < 30tr', 3800000, 'PAT'],
+      ['TB-AT', 17, 'Cáp / Xích bó cột chuyên dụng thi công trụ điện', 'Bộ', 'CCDC < 30tr', 1950000, 'PAT'],
+
+      // Nhóm 3: DN-CN (001 -> 026) - Đồ nghề cá nhân CNKT
+      ['DN-CN', 1, 'Kìm điện cách điện 1000V (200mm)', 'Cái', 'CCDC < 30tr', 680000, 'PKT'],
+      ['DN-CN', 2, 'Kìm cắt cạnh cách điện 1000V (180mm)', 'Cái', 'CCDC < 30tr', 650000, 'PKT'],
+      ['DN-CN', 3, 'Kìm mỏ nhọn cách điện 1000V (200mm)', 'Cái', 'CCDC < 30tr', 640000, 'PKT'],
+      ['DN-CN', 4, 'Kìm tuốt vỏ dây điện cách điện 1000V', 'Cái', 'CCDC < 30tr', 720000, 'PKD'],
+      ['DN-CN', 5, 'Tuốc nơ vít dẹp cách điện 1000V (các cỡ)', 'Cái', 'CCDC < 30tr', 240000, 'PKT'],
+      ['DN-CN', 6, 'Tuốc nơ vít bake (4 chấu) cách điện 1000V', 'Cái', 'CCDC < 30tr', 250000, 'PKT'],
+      ['DN-CN', 7, 'Bút thử điện hạ thế 100V - 500V', 'Cái', 'CCDC < 30tr', 95000, 'PKT'],
+      ['DN-CN', 8, 'Mỏ lết cách điện 1000V (250mm / 10 inch)', 'Cái', 'CCDC < 30tr', 890000, 'PKT'],
+      ['DN-CN', 9, 'Cờ lê vòng miệng tự động (bộ 8-19mm)', 'Bộ', 'CCDC < 30tr', 1150000, 'PKT'],
+      ['DN-CN', 10, 'Cờ lê lực (cần xiết lực) lắp đặt đầu cực công tơ/TU/TI', 'Cái', 'CCDC < 30tr', 2450000, 'PKD'],
+      ['DN-CN', 11, 'Kìm bấm chì niêm phong công tơ / hộp công tơ', 'Cái', 'CCDC < 30tr', 580000, 'PKD'],
+      ['DN-CN', 12, 'Kìm ép cos cơ khí cầm tay (1.5 - 16mm2)', 'Cái', 'CCDC < 30tr', 790000, 'PKD'],
+      ['DN-CN', 13, 'Dao rọc cáp điện cách điện 1000V mũi cong', 'Cái', 'CCDC < 30tr', 460000, 'PKT'],
+      ['DN-CN', 14, 'Búa nguội cán sợi thủy tinh chống trượt (500g)', 'Cái', 'CCDC < 30tr', 280000, 'PKT'],
+      ['DN-CN', 15, 'Đèn pin đội đầu siêu sáng chống nước (sạc pin)', 'Cái', 'CCDC < 30tr', 420000, 'PKT'],
+      ['DN-CN', 16, 'Túi đựng đồ nghề đeo hông / đeo vai vải bố dày', 'Cái', 'CCDC < 30tr', 360000, 'PKT'],
+      ['DN-CN', 17, 'Rựa phát quang hành lang tuyến có bao vỏ an toàn', 'Cái', 'CCDC < 30tr', 220000, 'PKT'],
+      ['DN-CN', 18, 'Dây thừng cứu sinh / kéo dụng cụ lên cột (D12mm - 30m)', 'Cuộn', 'CCDC < 30tr', 340000, 'PAT'],
+      ['DN-CN', 19, 'Thước cuộn thép bọc nhựa 5m', 'Cái', 'CCDC < 30tr', 120000, 'PKT'],
+      ['DN-CN', 20, 'Kính bảo hộ chống tia UV và bụi', 'Cái', 'CCDC < 30tr', 160000, 'PAT'],
+      ['DN-CN', 21, 'Gương soi kiểm tra mặt sau công tơ / hộp đấu dây', 'Cái', 'CCDC < 30tr', 180000, 'PKD'],
+      ['DN-CN', 22, 'Bộ lục giác bi chữ L (9 chi tiết)', 'Bộ', 'CCDC < 30tr', 320000, 'PKT'],
+      ['DN-CN', 23, 'Kìm mở phe trong/ngoài', 'Cái', 'CCDC < 30tr', 260000, 'PKT'],
+      ['DN-CN', 24, 'Cưa tay cầm gọn cắt cành cây / ống nhựa', 'Cái', 'CCDC < 30tr', 240000, 'PKT'],
+      ['DN-CN', 25, 'Chổi sơn vệ sinh tủ điện / công tơ', 'Cái', 'CCDC < 30tr', 35000, 'PKD'],
+      ['DN-CN', 26, 'Áo mưa bộ chuyên dùng ngành điện phản quang', 'Bộ', 'CCDC < 30tr', 450000, 'PAT'],
+
+      // Nhóm 4: DN-DC (001 -> 021) - Đồ nghề dùng chung Tổ/Đội
+      ['DN-DC', 1, 'Bộ khẩu (tuýp) cơ khí 1/2 inch (24 chi tiết 8-32mm)', 'Bộ', 'CCDC < 30tr', 2650000, 'PKT'],
+      ['DN-DC', 2, 'Máy khoan bê tông cầm tay 3 chức năng', 'Máy', 'CCDC < 30tr', 3400000, 'PKT'],
+      ['DN-DC', 3, 'Máy khoan vặn vít dùng pin 18V không chổi than', 'Bộ', 'CCDC < 30tr', 4100000, 'PKT'],
+      ['DN-DC', 4, 'Máy mài góc cầm tay (đá 100mm - 125mm)', 'Máy', 'CCDC < 30tr', 1850000, 'PKT'],
+      ['DN-DC', 5, 'Máy cắt sắt bàn công suất lớn (355mm)', 'Máy', 'CCDC < 30tr', 3600000, 'PKT'],
+      ['DN-DC', 6, 'Máy hàn điện tử Inverter xách tay (200A)', 'Máy', 'CCDC < 30tr', 3900000, 'PKT'],
+      ['DN-DC', 7, 'Máy cưa xích cắt cây phát quang hành lang tuyến', 'Máy', 'CCDC < 30tr', 7800000, 'PKT'],
+      ['DN-DC', 8, 'Pa lăng xích kéo tay 1.5 tấn - 3 tấn', 'Bộ', 'CCDC < 30tr', 3200000, 'PKT'],
+      ['DN-DC', 9, 'Tời quay tay / Lắc tay cáp thép 1.5 tấn', 'Bộ', 'CCDC < 30tr', 2800000, 'PKT'],
+      ['DN-DC', 10, 'Cóc kẹp cáp (cóc ngậm dây) nhôm lõi thép 50-240mm2', 'Cái', 'CCDC < 30tr', 1450000, 'PKT'],
+      ['DN-DC', 11, 'Kìm cắt cáp cộng lực tay dài (đến 240mm2)', 'Cái', 'CCDC < 30tr', 2950000, 'PKT'],
+      ['DN-DC', 12, 'Máy khò nhiệt co màng ống bọc cách điện thanh cái', 'Máy', 'CCDC < 30tr', 1650000, 'PKT'],
+      ['DN-DC', 13, 'Máy thổi bụi công nghiệp vệ sinh trạm biến áp', 'Máy', 'CCDC < 30tr', 1450000, 'PKT'],
+      ['DN-DC', 14, 'Cuộn rulo dây điện nguồn lưu động (50m)', 'Cuộn', 'CCDC < 30tr', 1950000, 'PKT'],
+      ['DN-DC', 15, 'Đèn pha LED sạc tích điện chiếu sáng sự cố ban đêm', 'Cái', 'CCDC < 30tr', 2400000, 'PKT'],
+      ['DN-DC', 16, 'Bộ đàm cầm tay liên lạc hiện trường (cặp 2 máy)', 'Bộ', 'CCDC < 30tr', 4600000, 'PKT'],
+      ['DN-DC', 17, 'Máy phát điện xăng xách tay 2.5kVA phục vụ thi công', 'Máy', 'CCDC < 30tr', 11500000, 'PKT'],
+      ['DN-DC', 18, 'Bơm chìm thoát nước hố cáp / hầm trạm', 'Máy', 'CCDC < 30tr', 3800000, 'PKT'],
+      ['DN-DC', 19, 'Thước đo chiều cao dây dẫn bằng sóng siêu âm', 'Cái', 'CCDC < 30tr', 5400000, 'PAT'],
+      ['DN-DC', 20, 'Biển báo an toàn "CẤM ĐÓNG ĐIỆN CÓ NGƯỜI ĐANG LÀM VIỆC" (Bộ 10 cái)', 'Bộ', 'CCDC < 30tr', 650000, 'PAT'],
+      ['DN-DC', 21, 'Rào chắn an toàn di động khu vực thi công', 'Bộ', 'CCDC < 30tr', 2200000, 'PAT']
+    ];
+
+    const CATALOG = RAW_CATALOG.map(([grp, stt, name, unit, accType, price, dept]) => {
+      const code = `${grp}-${String(stt).padStart(3, '0')}`;
+      const groupNameMap = {
+        'TB-KT': 'Thiết bị QLVH & Thí nghiệm',
+        'TB-AT': 'Thiết bị An toàn & Chuyên dùng',
+        'DN-CN': 'Đồ nghề cá nhân CNKT',
+        'DN-DC': 'Đồ nghề dùng chung Tổ/Đội'
+      };
+      return { code, group: grp, groupName: groupNameMap[grp], stt, name, unit, accType, price, dept };
+    });
+
+    // 3. KHỞI TẠO CHÍNH XÁC 227 TÀI SẢN CÁ THỂ QR CODE (199 Tốt, 12 Chờ sửa chữa, 16 Chờ thanh lý)
+    // Phân bổ theo đúng 15 đơn vị quản lý thiết bị trong CSDL v3
+    const UNIT_ASSET_COUNTS = [
+      { unit: 'C1', good: 16, repair: 1, liq: 1 },       // 18
+      { unit: 'C2', good: 16, repair: 1, liq: 1 },       // 18
+      { unit: 'C3', good: 13, repair: 1, liq: 1 },       // 15
+      { unit: 'C4', good: 13, repair: 1, liq: 1 },       // 15
+      { unit: 'C5', good: 11, repair: 0, liq: 1 },       // 12
+      { unit: 'C6', good: 12, repair: 1, liq: 1 },       // 14
+      { unit: 'C7', good: 13, repair: 1, liq: 1 },       // 15
+      { unit: 'C8', good: 13, repair: 1, liq: 1 },       // 15
+      { unit: 'C9', good: 12, repair: 1, liq: 1 },       // 14
+      { unit: 'C10', good: 11, repair: 0, liq: 1 },      // 12
+      { unit: 'XN_LDCT', good: 24, repair: 2, liq: 2 },  // 28
+      { unit: 'HLINE', good: 15, repair: 1, liq: 1 },    // 17
+      { unit: 'TTTND', good: 18, repair: 1, liq: 2 },    // 21
+      { unit: 'CNTT', good: 5, repair: 0, liq: 0 },      // 5
+      { unit: 'PKT', good: 7, repair: 0, liq: 1 }        // 8
+    ]; // Tổng: 199 + 12 + 16 = 227 thiết bị
+
+    const ASSET_CATALOG_POOL = [
+      'TB-KT-001', 'TB-KT-002', 'TB-KT-003', 'TB-KT-004', 'TB-KT-005',
+      'TB-KT-006', 'TB-KT-009', 'TB-KT-010', 'TB-KT-011', 'TB-KT-012',
+      'TB-KT-013', 'TB-KT-014', 'TB-KT-017', 'TB-KT-018', 'TB-KT-025',
+      'TB-AT-001', 'TB-AT-002', 'TB-AT-012'
+    ];
+
+    const BRANDS = ['Kyoritsu / Nhật Bản', 'Fluke / Mỹ', 'Hioki / Nhật Bản', 'DJI / Trung Quốc', 'Megger / Anh', 'Izumi / Nhật Bản', 'Omicron / Áo'];
+
+    function generateInitialAssets() {
+      const assets = [];
+      let globalIdx = 1;
+      UNIT_ASSET_COUNTS.forEach(({ unit, good, repair, liq }) => {
+        const statuses = [
+          ...Array(good).fill('Đang sử dụng tốt'),
+          ...Array(repair).fill('Hư hỏng chờ sửa chữa'),
+          ...Array(liq).fill('Chờ thanh lý')
+        ];
+        const perCatCounter = {};
+        statuses.forEach((status, i) => {
+          const catCode = ASSET_CATALOG_POOL[(i + globalIdx) % ASSET_CATALOG_POOL.length];
+          const catItem = CATALOG.find(c => c.code === catCode);
+          perCatCounter[catCode] = (perCatCounter[catCode] || 0) + 1;
+          const seq = String(perCatCounter[catCode]).padStart(2, '0');
+          // Quy tắc QR: <Ma_DanhMuc>-<Ma_DonVi>-<STT>
+          const qrId = `${catCode}-${unit}-${seq}`;
+          const year = status === 'Chờ thanh lý' ? 2013 + (i % 4) : 2019 + (i % 6);
+          const calMonth = String(((i + 3) % 12) + 1).padStart(2, '0');
+          const calYear = status === 'Đang sử dụng tốt' ? '2027' : '2025';
+          assets.push({
+            qrId,
+            catCode,
+            group: catItem.group,
+            name: catItem.name,
+            unit,
+            serial: `SN-${unit}-${1000 + globalIdx}`,
+            erpCode: `12101010000${String(100 + globalIdx).slice(-3)}`,
+            brand: BRANDS[globalIdx % BRANDS.length],
+            year,
+            calDate: `${calYear}-${calMonth}-15`,
+            holder: `Tổ QLVH Tổng hợp - ${unit}`,
+            status,
+            note: status === 'Hư hỏng chờ sửa chữa' ? 'Lỗi bo mạch nguồn / màn hình hiển thị, đã lập biên bản gửi PKT.' :
+                  status === 'Chờ thanh lý' ? 'Hết khấu hao, hư hỏng nặng không thể khắc phục.' : 'Hoạt động ổn định, tem kiểm định còn hiệu lực.'
+          });
+          globalIdx++;
+        });
+      });
+      return assets;
+    }
+
+    // 4. DỮ LIỆU ĐỊNH MỨC ĐỒ NGHỀ CNKT (28 DÒNG THEO 3 CHỨC DANH)
+    const INITIAL_NORMS = [
+      // Đội QLVH ĐZ&TBA
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-001', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-002', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-005', qty: 2 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-006', qty: 2 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-007', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-008', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-009', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-013', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-015', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-016', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'DN-CN-017', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'TB-AT-005', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'TB-AT-009', qty: 1 },
+      { role: 'Đội QLVH ĐZ&TBA', code: 'TB-AT-010', qty: 1 },
+      // Tổ QL HTĐĐ (Kinh doanh)
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-001', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-003', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-004', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-005', qty: 2 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-006', qty: 2 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-010', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-011', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'DN-CN-012', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'TB-KT-020', qty: 1 },
+      { role: 'Tổ QL HTĐĐ', code: 'TB-AT-005', qty: 1 },
+      // Tổ KTGSMBĐ (Kinh doanh)
+      { role: 'Tổ KTGSMBĐ', code: 'DN-CN-001', qty: 1 },
+      { role: 'Tổ KTGSMBĐ', code: 'DN-CN-004', qty: 1 },
+      { role: 'Tổ KTGSMBĐ', code: 'DN-CN-011', qty: 1 },
+      { role: 'Tổ KTGSMBĐ', code: 'DN-CN-021', qty: 1 },
+      { role: 'Tổ KTGSMBĐ', code: 'TB-KT-020', qty: 1 },
+      { role: 'Tổ KTGSMBĐ', code: 'TB-KT-021', qty: 1 }
+    ];
+
+    // 5. DỮ LIỆU KẾ HOẠCH BỔ SUNG 2026 (33 ĐỀ XUẤT PL2B & PL3B)
+    const INITIAL_PLANS = [
+      { id: 1, unit: 'C1', catCode: 'TB-KT-003', qtyReq: 1, reason: 'Bổ sung camera nhiệt kiểm tra mối nối trạm công cộng mùa nắng nóng', decision: 'Chờ thẩm định' },
+      { id: 2, unit: 'C1', catCode: 'TB-AT-002', qtyReq: 2, reason: 'Thay thế bộ tiếp địa lưu động đã xuống cấp', decision: 'Đồng ý duyệt' },
+      { id: 3, unit: 'C2', catCode: 'TB-KT-006', qtyReq: 1, reason: 'Thay thế kìm ép cos thủy lực cũ hỏng xi lanh', decision: 'Đồng ý duyệt' },
+      { id: 4, unit: 'C2', catCode: 'TB-KT-001', qtyReq: 1, reason: 'Trang bị thêm cho Tổ QLVH mới tách', decision: 'Chờ thẩm định' },
+      { id: 5, unit: 'C3', catCode: 'TB-KT-004', qtyReq: 1, reason: 'Địa bàn đồi núi rộng, cần Flycam kiểm tra ĐZ trung áp', decision: 'Đồng ý duyệt' },
+      { id: 6, unit: 'C3', catCode: 'TB-AT-001', qtyReq: 3, reason: 'Bổ sung sào thao tác 35kV đủ định mức cho các tổ', decision: 'Đồng ý duyệt' },
+      { id: 7, unit: 'C4', catCode: 'TB-KT-002', qtyReq: 1, reason: 'Máy đo tiếp địa hiện có đang hư hỏng chờ thanh lý', decision: 'Đồng ý duyệt' },
+      { id: 8, unit: 'C4', catCode: 'TB-KT-011', qtyReq: 1, reason: 'Phục vụ dò tìm sự cố tuyến cáp ngầm KCN Phú Bài', decision: 'Điều chuyển nội bộ' },
+      { id: 9, unit: 'C5', catCode: 'TB-AT-002', qtyReq: 2, reason: 'Bổ sung cho đội QLVH lưới điện hạ áp ven biển', decision: 'Đồng ý duyệt' },
+      { id: 10, unit: 'C6', catCode: 'TB-KT-003', qtyReq: 1, reason: 'Kiểm tra phát nhiệt trạm biến áp khu vực Phú Vang', decision: 'Chờ thẩm định' },
+      { id: 11, unit: 'C7', catCode: 'TB-KT-004', qtyReq: 1, reason: 'Kiểm tra đường dây trung áp vượt đèo núi A Lưới', decision: 'Đồng ý duyệt' },
+      { id: 12, unit: 'C7', catCode: 'TB-AT-001', qtyReq: 2, reason: 'Thay thế sào cách điện đã quá hạn sử dụng', decision: 'Đồng ý duyệt' },
+      { id: 13, unit: 'C8', catCode: 'TB-KT-006', qtyReq: 1, reason: 'Kìm ép cos hiện tại hư hỏng đầu ép', decision: 'Đồng ý duyệt' },
+      { id: 14, unit: 'C9', catCode: 'TB-KT-001', qtyReq: 1, reason: 'Đo cách điện MBA định kỳ tại các xã vùng cao', decision: 'Chờ thẩm định' },
+      { id: 15, unit: 'C10', catCode: 'TB-AT-006', qtyReq: 2, reason: 'Bổ sung găng tay cách điện trung thế dự phòng', decision: 'Đồng ý duyệt' },
+      { id: 16, unit: 'XN_LDCT', catCode: 'TB-KT-005', qtyReq: 1, reason: 'Kiểm tra phóng điện cục bộ tủ hợp bộ 22kV tại TBA 110kV', decision: 'Đồng ý duyệt' },
+      { id: 17, unit: 'XN_LDCT', catCode: 'TB-KT-028', qtyReq: 1, reason: 'Giám sát chất lượng khí SF6 các máy cắt 110kV', decision: 'Đồng ý duyệt' },
+      { id: 18, unit: 'XN_LDCT', catCode: 'TB-KT-031', qtyReq: 1, reason: 'Đo điện trở tiếp xúc dao cách ly TBA 110kV', decision: 'Chờ thẩm định' },
+      { id: 19, unit: 'HLINE', catCode: 'TB-AT-012', qtyReq: 1, reason: 'Bổ sung bộ dụng cụ thi công Hotline 22kV cho tổ mới', decision: 'Đồng ý duyệt' },
+      { id: 20, unit: 'HLINE', catCode: 'TB-AT-013', qtyReq: 4, reason: 'Thay thế tấm phủ cách điện đã hết hạn kiểm định', decision: 'Đồng ý duyệt' },
+      { id: 21, unit: 'TTTND', catCode: 'TB-KT-008', qtyReq: 1, reason: 'Nâng cấp hợp bộ thử nghiệm rơ le kỹ thuật số', decision: 'Đồng ý duyệt' },
+      { id: 22, unit: 'TTTND', catCode: 'TB-KT-032', qtyReq: 1, reason: 'Thí nghiệm tổn thất điện môi MBA 110kV', decision: 'Chờ thẩm định' },
+      { id: 23, unit: 'C1', catCode: 'TB-KT-010', qtyReq: 1, reason: 'Đo điện trở một chiều cuộn dây MBA phân phối', decision: 'Từ chối' },
+      { id: 24, unit: 'C2', catCode: 'TB-AT-004', qtyReq: 2, reason: 'Trang bị thêm bút thử điện cao thế không tiếp xúc', decision: 'Đồng ý duyệt' },
+      { id: 25, unit: 'C3', catCode: 'TB-KT-025', qtyReq: 1, reason: 'Cắt cáp ngầm và cáp vặn xoắn tiết diện lớn', decision: 'Chờ thẩm định' },
+      { id: 26, unit: 'C4', catCode: 'TB-AT-007', qtyReq: 2, reason: 'Ủng cách điện trung thế cho đội thao tác lưu động', decision: 'Đồng ý duyệt' },
+      { id: 27, unit: 'C5', catCode: 'TB-KT-001', qtyReq: 1, reason: 'Thay thế máy đo cách điện 5kV đã hỏng', decision: 'Đồng ý duyệt' },
+      { id: 28, unit: 'C6', catCode: 'TB-AT-011', qtyReq: 2, reason: 'Thang cách điện chữ A phục vụ công tác TBA', decision: 'Chờ thẩm định' },
+      { id: 29, unit: 'C7', catCode: 'TB-KT-017', qtyReq: 1, reason: 'Đo khoảng cách pha-đất tại các khoảng vượt sông', decision: 'Điều chuyển nội bộ' },
+      { id: 30, unit: 'C8', catCode: 'TB-AT-009', qtyReq: 3, reason: 'Bổ sung dây đai an toàn toàn thân chống sốc', decision: 'Đồng ý duyệt' },
+      { id: 31, unit: 'C9', catCode: 'TB-KT-012', qtyReq: 1, reason: 'Đo sóng hài và chất lượng điện năng khách hàng lớn', decision: 'Từ chối' },
+      { id: 32, unit: 'C10', catCode: 'TB-AT-014', qtyReq: 1, reason: 'Trang bị sào cứu người cho tổ trực vận hành', decision: 'Đồng ý duyệt' },
+      { id: 33, unit: 'PKT', catCode: 'TB-KT-004', qtyReq: 1, reason: 'Flycam dự phòng phục vụ kiểm tra đột xuất toàn Công ty', decision: 'Đồng ý duyệt' }
+    ];
+
+    // 6. DỮ LIỆU KINH PHÍ TRANG CẤP CCDC 2023 - 2024 (ĐVT: VNĐ)
+    const EXPENSE_2023_2024 = [
+      { unit: 'C1', d1: 24500000, d2: 26800000, d3: 22400000, d4: 25100000 },
+      { unit: 'C2', d1: 25200000, d2: 27100000, d3: 23000000, d4: 24800000 },
+      { unit: 'C3', d1: 21000000, d2: 22500000, d3: 19800000, d4: 21400000 },
+      { unit: 'C4', d1: 20400000, d2: 21900000, d3: 18900000, d4: 20500000 },
+      { unit: 'C5', d1: 17800000, d2: 18400000, d3: 16500000, d4: 17900000 },
+      { unit: 'C6', d1: 19200000, d2: 20600000, d3: 18100000, d4: 19500000 },
+      { unit: 'C7', d1: 22100000, d2: 23400000, d3: 20800000, d4: 22600000 },
+      { unit: 'C8', d1: 21500000, d2: 22800000, d3: 19600000, d4: 21200000 },
+      { unit: 'C9', d1: 19800000, d2: 21100000, d3: 18500000, d4: 20100000 },
+      { unit: 'C10', d1: 16900000, d2: 17600000, d3: 15800000, d4: 17114000 },
+      { unit: 'XN_LDCT', d1: 24600000, d2: 25800000, d3: 21900000, d4: 23700000 }
+    ];
+
+    // 7. QUẢN LÝ TRẠNG THÁI ỨNG DỤNG & LOCALSTORAGE
+    const STORAGE_KEY = 'evncpc_ccdc_state_v3';
+    let appState = {
+      currentRole: 'ALL_PKT',
+      activeTab: 'dashboard',
+      catalogGroupFilter: 'ALL',
+      assets: [],
+      plans: [],
+      inventories: [],
+      transfers: []
+    };
+
+    const INITIAL_TRANSFERS = [
+      {
+        id: 'DC-001',
+        date: '2026-08-20',
+        catCode: 'TB-KT-003',
+        assetName: 'Camera nhiệt hồng ngoại kiểm tra mối nối',
+        fromUnit: 'C1',
+        oldQrId: 'TB-KT-003-C1-01',
+        toUnit: 'XN_LDCT',
+        newQrId: 'TB-KT-003-XN_LDCT-02',
+        docNo: 'QĐ số 289/QĐ-HPC ngày 18/08/2026',
+        reason: 'Điều chuyển tăng cường phục vụ kiểm tra phát nhiệt đường dây 110kV',
+        actor: 'Phòng Kỹ thuật (PKT)'
+      },
+      {
+        id: 'DC-002',
+        date: '2026-10-05',
+        catCode: 'TB-AT-001',
+        assetName: 'Sào cách điện thao tác 35kV - 110kV (dài 6m - 8m)',
+        fromUnit: 'C4',
+        oldQrId: 'TB-AT-001-C4-02',
+        toUnit: 'HLINE',
+        newQrId: 'TB-AT-001-HLINE-02',
+        docNo: 'CV số 3412/HPC-AT ngày 04/10/2026',
+        reason: 'Bổ sung dụng cụ thao tác cho Đội sửa chữa nóng Hotline',
+        actor: 'Phòng An toàn (PAT)'
+      }
+    ];
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.assets) && parsed.assets.length > 0) {
+            appState = { ...appState, ...parsed };
+            if (!Array.isArray(appState.transfers)) appState.transfers = [...INITIAL_TRANSFERS];
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Không đọc được dữ liệu lưu tạm, khởi tạo dữ liệu mặc định:', e);
+      }
+      appState.assets = generateInitialAssets();
+      appState.plans = JSON.parse(JSON.stringify(INITIAL_PLANS));
+      appState.inventories = [];
+      appState.transfers = [...INITIAL_TRANSFERS];
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Không thể lưu vào localStorage:', e);
+      }
+    }
+
+    function confirmResetData() {
+      localStorage.removeItem(STORAGE_KEY);
+      appState.assets = generateInitialAssets();
+      appState.plans = JSON.parse(JSON.stringify(INITIAL_PLANS));
+      appState.inventories = [];
+      appState.transfers = [...INITIAL_TRANSFERS];
+      saveState();
+      refreshAllViews();
+      showToast('Đã khôi phục toàn bộ dữ liệu gốc chuẩn v3!');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const msgEl = document.getElementById('toast-message');
+      if (!box || !msgEl) return;
+      msgEl.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // ==================== ĐIỀU HƯỚNG & PHÂN QUYỀN ĐƠN VỊ (RBAC) ====================
+    function getRolePermissions() {
+      const role = appState.currentRole;
+      // 1. Cấp Công ty: Xem toàn bộ, thẩm định kế hoạch 2026 theo chuyên ngành, điều chuyển nội bộ
+      if (role.startsWith('ALL_')) {
+        return {
+          scopeUnit: 'ALL',
+          roleType: 'COMPANY',
+          canAddAsset: role === 'ALL_PKH', // Chỉ PKHVT mới cấp mới tài sản từ kho Công ty
+          canTransferAsset: role === 'ALL_PKT' || role === 'ALL_PAT' || role === 'ALL_PKH', // Cấp Công ty điều chuyển giữa các ĐV
+          canEditAssetFull: false,
+          canEditCalDateOnly: role === 'ALL_PAT', // PAT được cập nhật hạn kiểm định an toàn
+          canReportBrokenOnly: false,
+          canApprovePlanGroup: role === 'ALL_PKT' ? 'TB-KT' : (role === 'ALL_PAT' ? 'TB-AT' : (role === 'ALL_PKH' ? 'ALL' : 'NONE')),
+          canSubmitWorkerInv: false
+        };
+      }
+      // 2. Công nhân kỹ thuật hiện trường: Chỉ kiểm kê cá nhân & báo hỏng qua QR
+      if (role.startsWith('CNKT_')) {
+        const unitCode = role.replace('CNKT_', '');
+        return {
+          scopeUnit: unitCode,
+          roleType: 'WORKER',
+          canAddAsset: false,
+          canTransferAsset: false,
+          canEditAssetFull: false,
+          canEditCalDateOnly: false,
+          canReportBrokenOnly: true,
+          canApprovePlanGroup: 'NONE',
+          canSubmitWorkerInv: true
+        };
+      }
+      // 3. Cán bộ phụ trách CCDC tại từng Điện lực / XN LĐCT / Đội Hotline
+      return {
+        scopeUnit: role,
+        roleType: 'UNIT_MANAGER',
+        canAddAsset: true,
+        canTransferAsset: false,
+        canEditAssetFull: true,
+        canEditCalDateOnly: true,
+        canReportBrokenOnly: false,
+        canApprovePlanGroup: 'NONE', // Đơn vị không tự duyệt kế hoạch của chính mình
+        canSubmitWorkerInv: true
+      };
+    }
+
+    function getScopedUnitCode() {
+      return getRolePermissions().scopeUnit;
+    }
+
+    function handleRoleChange(newRole) {
+      appState.currentRole = newRole;
+      saveState();
+      updateContextBanner();
+      const perms = getRolePermissions();
+      const scopedUnit = perms.scopeUnit;
+      const unitSelect = document.getElementById('filter-asset-unit');
+      if (scopedUnit !== 'ALL') {
+        unitSelect.value = scopedUnit;
+        unitSelect.disabled = true;
+      } else {
+        unitSelect.value = 'ALL';
+        unitSelect.disabled = false;
+      }
+
+      // Khóa/mở nút Thêm thiết bị mới theo quyền
+      const btnAdd = document.getElementById('btn-add-asset');
+      if (perms.canAddAsset) {
+        btnAdd.classList.remove('hidden');
+      } else {
+        btnAdd.classList.add('hidden');
+      }
+
+      // Khóa/mở nút Gửi phiếu kiểm kê cá nhân
+      const invBtn = document.querySelector('#view-norms button[onclick="submitWorkerInventory()"]');
+      if (invBtn) {
+        if (perms.canSubmitWorkerInv) {
+          invBtn.disabled = false;
+          invBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+          invBtn.textContent = 'Gửi Phiếu Kiểm Kê Điện Tử';
+        } else {
+          invBtn.disabled = true;
+          invBtn.classList.add('opacity-50', 'cursor-not-allowed');
+          invBtn.textContent = 'Khóa gửi phiếu (Chỉ dành cho CNKT / Đơn vị)';
+        }
+      }
+
+      refreshAllViews();
+    }
+
+    function updateContextBanner() {
+      const role = appState.currentRole;
+      const perms = getRolePermissions();
+      const labelEl = document.getElementById('context-unit-label');
+      const badgesEl = document.getElementById('context-perm-badges');
+
+      const roleTitles = {
+        'ALL_PKT': 'Toàn Công ty — Phòng Kỹ thuật (PKT)',
+        'ALL_PAT': 'Toàn Công ty — Phòng An toàn (PAT)',
+        'ALL_PKH': 'Toàn Công ty — Phòng Kế hoạch & Vật tư (PKH)',
+        'ALL_PKD': 'Toàn Công ty — Phòng Kinh doanh (PKD)',
+        'CNKT_C1': 'CNKT Hiện trường — ĐL Bắc Sông Hương (C1)'
+      };
+
+      if (roleTitles[role]) {
+        labelEl.textContent = roleTitles[role];
+      } else {
+        const u = UNITS.find(x => x.code === role);
+        labelEl.textContent = u ? `${u.code} — ${u.name}` : role;
+      }
+
+      const badges = [];
+      if (perms.canEditAssetFull) {
+        badges.push('<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">✓ Sửa lý lịch kho ĐV</span>');
+      } else if (perms.canEditCalDateOnly) {
+        badges.push('<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">✓ Cập nhật hạn kiểm định</span>');
+        badges.push('<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold">🔒 Khóa sửa thông số kho ĐV</span>');
+      } else if (perms.canReportBrokenOnly) {
+        badges.push('<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">✓ Báo hỏng QR & Kiểm kê cá nhân</span>');
+        badges.push('<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold">🔒 Khóa sửa thông số gốc</span>');
+      } else {
+        badges.push('<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold">🔒 Khóa sửa kho ĐV (Chỉ xem)</span>');
+      }
+
+      if (perms.canApprovePlanGroup !== 'NONE') {
+        const grpTxt = perms.canApprovePlanGroup === 'ALL' ? 'Toàn bộ KH 2026' : `Nhóm ${perms.canApprovePlanGroup}`;
+        badges.push(`<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold">✓ Duyệt KH 2026 (${grpTxt})</span>`);
+      } else {
+        badges.push('<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 font-semibold">🔒 Khóa duyệt KH 2026</span>');
+      }
+
+      if (perms.canTransferAsset) {
+        badges.push('<span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-semibold">✓ Điều chuyển nội bộ</span>');
+      }
+
+      badgesEl.innerHTML = badges.join('');
+    }
+
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      ['dashboard', 'assets', 'catalog', 'norms', 'plan'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-[#0284C7]', 'text-white', 'shadow');
+          btn.classList.remove('text-slate-300', 'hover:bg-white/10');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-[#0284C7]', 'text-white', 'shadow');
+          btn.classList.add('text-slate-300', 'hover:bg-white/10');
+        }
+      });
+      refreshAllViews();
+    }
+
+    // ==================== RENDER TAB 1: DASHBOARD ====================
+    function renderDashboard() {
+      const scopedUnit = getScopedUnitCode();
+      const filteredAssets = scopedUnit === 'ALL'
+        ? appState.assets
+        : appState.assets.filter(a => a.unit === scopedUnit);
+
+      const total = filteredAssets.length;
+      const good = filteredAssets.filter(a => a.status === 'Đang sử dụng tốt').length;
+      const repair = filteredAssets.filter(a => a.status === 'Hư hỏng chờ sửa chữa').length;
+      const liq = filteredAssets.filter(a => a.status === 'Chờ thanh lý').length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-good').textContent = good;
+      document.getElementById('kpi-good-pct').textContent = total > 0 ? `${((good / total) * 100).toFixed(1)}% sẵn sàng vận hành` : '0%';
+      document.getElementById('kpi-repair').textContent = repair;
+      document.getElementById('kpi-liquidation').textContent = liq;
+      document.getElementById('badge-assets-count').textContent = total;
+
+      // Biểu đồ cột ngang theo 15 đơn vị có thiết bị
+      const chartContainer = document.getElementById('unit-chart-container');
+      const unitStats = UNIT_ASSET_COUNTS.map(u => {
+        const list = appState.assets.filter(a => a.unit === u.unit);
+        const unitInfo = UNITS.find(x => x.code === u.unit);
+        return {
+          code: u.unit,
+          name: unitInfo ? unitInfo.name : u.unit,
+          total: list.length,
+          good: list.filter(a => a.status === 'Đang sử dụng tốt').length,
+          repair: list.filter(a => a.status === 'Hư hỏng chờ sửa chữa').length,
+          liq: list.filter(a => a.status === 'Chờ thanh lý').length
+        };
+      });
+      const maxTotal = Math.max(...unitStats.map(s => s.total), 1);
+
+      chartContainer.innerHTML = unitStats.map(s => {
+        const goodW = (s.good / maxTotal) * 100;
+        const repW = (s.repair / maxTotal) * 100;
+        const liqW = (s.liq / maxTotal) * 100;
+        const isHighlighted = scopedUnit === s.code;
+        return `
+          <div onclick="jumpToUnitAssets('${s.code}')" class="group cursor-pointer p-1.5 rounded-lg hover:bg-slate-50 transition ${isHighlighted ? 'bg-sky-50 ring-1 ring-sky-300' : ''}">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700 group-hover:text-[#0284C7] truncate pr-2">
+                <strong class="text-[#1B365D] inline-block w-16">${s.code}</strong> ${s.name}
+              </span>
+              <span class="font-bold text-slate-800 shrink-0">${s.total} TB</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden flex">
+              <div style="width: ${goodW}%" class="bg-emerald-500 h-full" title="Tốt: ${s.good}"></div>
+              <div style="width: ${repW}%" class="bg-amber-500 h-full" title="Hỏng chờ SC: ${s.repair}"></div>
+              <div style="width: ${liqW}%" class="bg-rose-500 h-full" title="Chờ thanh lý: ${s.liq}"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Bảng kinh phí CCDC 2023 - 2024
+      const expBody = document.getElementById('expense-table-body');
+      const rows = scopedUnit === 'ALL'
+        ? EXPENSE_2023_2024
+        : EXPENSE_2023_2024.filter(e => e.unit === scopedUnit);
+
+      if (rows.length === 0) {
+        expBody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Đơn vị này không nằm trong danh sách quyết toán CCDC đợt 2023–2024.</td></tr>`;
+      } else {
+        expBody.innerHTML = rows.map(r => {
+          const u = UNITS.find(x => x.code === r.unit);
+          const sum = r.d1 + r.d2 + r.d3 + r.d4;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-bold text-[#1B365D]">${r.unit}</td>
+              <td class="py-2.5 px-3 text-slate-700">${u ? u.name : r.unit}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${r.d1.toLocaleString('vi-VN')}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${r.d2.toLocaleString('vi-VN')}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${r.d3.toLocaleString('vi-VN')}</td>
+              <td class="py-2.5 px-3 text-right text-slate-600">${r.d4.toLocaleString('vi-VN')}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-[#0284C7]">${sum.toLocaleString('vi-VN')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function jumpToUnitAssets(unitCode) {
+      if (getScopedUnitCode() === 'ALL') {
+        document.getElementById('filter-asset-unit').value = unitCode;
+      }
+      switchTab('assets');
+    }
+
+    // ==================== RENDER TAB 2: TÀI SẢN CÁ THỂ & TEM QR ====================
+    function renderAssetsTable() {
+      const search = document.getElementById('filter-asset-search').value.toLowerCase().trim();
+      const unitFilter = document.getElementById('filter-asset-unit').value;
+      const groupFilter = document.getElementById('filter-asset-group').value;
+      const statusFilter = document.getElementById('filter-asset-status').value;
+
+      const filtered = appState.assets.filter(a => {
+        if (unitFilter !== 'ALL' && a.unit !== unitFilter) return false;
+        if (groupFilter !== 'ALL' && a.group !== groupFilter) return false;
+        if (statusFilter !== 'ALL' && a.status !== statusFilter) return false;
+        if (search) {
+          const hay = `${a.qrId} ${a.name} ${a.serial} ${a.erpCode} ${a.unit}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('asset-showing-count').textContent = filtered.length;
+      const tbody = document.getElementById('assets-table-body');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Không tìm thấy thiết bị phù hợp với bộ lọc hiện tại.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const statusBadge =
+          a.status === 'Đang sử dụng tốt'
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Đang sử dụng tốt</span>'
+            : a.status === 'Hư hỏng chờ sửa chữa'
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Hư hỏng chờ SC</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800">Chờ thanh lý</span>';
+
+        const isExpired = new Date(a.calDate) < new Date('2026-12-14');
+        const calHtml = isExpired
+          ? `<span class="text-rose-600 font-semibold">${formatDateVN(a.calDate)} (Hết hạn)</span>`
+          : `<span class="text-slate-700">${formatDateVN(a.calDate)}</span>`;
+
+        return `
+          <tr class="hover:bg-sky-50/40 transition">
+            <td class="py-3 px-3 font-mono text-xs font-bold text-[#0284C7] whitespace-nowrap">${a.qrId}</td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-800">${a.name}</div>
+              <div class="text-[11px] text-slate-500">${a.brand} • Năm SX: ${a.year}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded bg-slate-100 font-bold text-xs text-[#1B365D]">${a.unit}</span>
+            </td>
+            <td class="py-3 px-3 hidden md:table-cell text-xs text-slate-600">
+              <div>SN: <span class="font-mono">${a.serial}</span></div>
+              <div class="text-[11px] text-slate-400">ERP: ${a.erpCode}</div>
+            </td>
+            <td class="py-3 px-3 hidden lg:table-cell text-xs whitespace-nowrap">${calHtml}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="openQrModal('${a.qrId}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-[#0284C7] text-[#0284C7] hover:text-white border border-sky-200 text-xs font-semibold transition cursor-pointer">
+                Tem QR
+              </button>
+              ${getRolePermissions().canTransferAsset ? `
+                <button onclick="openTransferAssetModal('${a.qrId}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 text-xs font-semibold transition cursor-pointer">
+                  Điều chuyển
+                </button>
+              ` : ''}
+              <button onclick="openEditAssetModal('${a.qrId}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-[#1B365D] text-slate-700 hover:text-white text-xs font-semibold transition cursor-pointer">
+                ${getRolePermissions().canEditAssetFull || getRolePermissions().canEditCalDateOnly ? 'Cập nhật' : (getRolePermissions().canReportBrokenOnly ? 'Báo hỏng' : 'Xem lý lịch')}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderTransferHistoryTable();
+    }
+
+    function renderTransferHistoryTable() {
+      const scopedUnit = getScopedUnitCode();
+      const list = scopedUnit === 'ALL'
+        ? appState.transfers
+        : appState.transfers.filter(t => t.fromUnit === scopedUnit || t.toUnit === scopedUnit);
+
+      document.getElementById('transfer-history-count').textContent = list.length;
+      const tbody = document.getElementById('transfer-history-body');
+      if (!tbody) return;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">Chưa có lịch sử điều chuyển thiết bị liên quan đến đơn vị này.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 text-xs text-slate-600 whitespace-nowrap">${formatDateVN(t.date)}</td>
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${t.assetName}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-xs">${t.fromUnit}</span>
+            <div class="font-mono text-[11px] text-slate-500 mt-0.5">${t.oldQrId}</div>
+          </td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-xs">→ ${t.toUnit}</span>
+            <div class="font-mono text-[11px] font-bold text-[#0284C7] mt-0.5">${t.newQrId}</div>
+          </td>
+          <td class="py-2.5 px-3 text-xs font-medium text-[#1B365D]">${t.docNo}</td>
+          <td class="py-2.5 px-3 hidden md:table-cell text-xs text-slate-600">
+            <div>${t.reason}</div>
+            <div class="text-[11px] text-slate-400">Thực hiện: ${t.actor}</div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function formatDateVN(isoDate) {
+      if (!isoDate) return 'Chưa cập nhật';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    // ==================== RENDER TAB 3: DANH MỤC CHUẨN (134 MÃ) ====================
+    function setCatalogGroup(grp) {
+      appState.catalogGroupFilter = grp;
+      renderCatalogTable();
+    }
+
+    function renderCatalogTable() {
+      const grp = appState.catalogGroupFilter;
+      const search = document.getElementById('filter-catalog-search').value.toLowerCase().trim();
+
+      ['ALL', 'TB-KT', 'TB-AT', 'DN-CN', 'DN-DC'].forEach(g => {
+        const btn = document.getElementById(`cat-btn-${g}`);
+        if (g === grp) {
+          btn.classList.add('bg-[#1B365D]', 'text-white', 'border-[#1B365D]');
+          btn.classList.remove('bg-slate-50', 'text-slate-700', 'border-slate-200');
+        } else {
+          btn.classList.remove('bg-[#1B365D]', 'text-white', 'border-[#1B365D]');
+          btn.classList.add('bg-slate-50', 'text-slate-700', 'border-slate-200');
+        }
+      });
+
+      const list = CATALOG.filter(c => {
+        if (grp !== 'ALL' && c.group !== grp) return false;
+        if (search && !`${c.code} ${c.name} ${c.dept}`.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('catalog-table-body');
+      tbody.innerHTML = list.map(c => {
+        const badgeColor =
+          c.group === 'TB-KT' ? 'bg-sky-100 text-sky-800' :
+          c.group === 'TB-AT' ? 'bg-amber-100 text-amber-800' :
+          c.group === 'DN-CN' ? 'bg-emerald-100 text-emerald-800' :
+          'bg-indigo-100 text-indigo-800';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 text-center font-bold text-slate-500">${c.stt}</td>
+            <td class="py-2.5 px-3 font-mono text-xs font-bold text-[#0284C7] whitespace-nowrap">${c.code}</td>
+            <td class="py-2.5 px-3 font-medium text-slate-800">${c.name}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold ${badgeColor}">${c.groupName}</span></td>
+            <td class="py-2.5 px-3 text-center text-slate-600">${c.unit}</td>
+            <td class="py-2.5 px-3 hidden md:table-cell text-xs text-slate-600">${c.accType}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-slate-700">${c.price.toLocaleString('vi-VN')}</td>
+            <td class="py-2.5 px-3 text-center font-bold text-xs text-[#1B365D]">${c.dept}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== RENDER TAB 4: ĐỊNH MỨC & KIỂM KÊ CNKT ====================
+    function renderNormsTable() {
+      const role = document.getElementById('norm-role-filter').value;
+      const items = INITIAL_NORMS.filter(n => n.role === role).map(n => {
+        const cat = CATALOG.find(c => c.code === n.code);
+        return { ...n, cat };
+      });
+
+      const tbody = document.getElementById('norms-table-body');
+      tbody.innerHTML = items.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-mono text-xs font-bold text-[#0284C7]">${item.code}</td>
+          <td class="py-2.5 px-3 font-medium text-slate-800">${item.cat.name}</td>
+          <td class="py-2.5 px-3 text-center text-slate-600">${item.cat.unit}</td>
+          <td class="py-2.5 px-3 text-center font-bold text-[#1B365D]">${item.qty}</td>
+          <td class="py-2.5 px-3 text-right text-slate-600">${(item.cat.price * item.qty).toLocaleString('vi-VN')}</td>
+        </tr>
+      `).join('');
+
+      // Đồng bộ danh sách kiểm kê cá nhân
+      const checklist = document.getElementById('inventory-checklist');
+      checklist.innerHTML = items.map((item, idx) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-semibold text-slate-800 truncate">${item.cat.name}</div>
+            <div class="text-[11px] text-slate-500">${item.code} • Định mức: ${item.qty} ${item.cat.unit}</div>
+          </div>
+          <select id="inv-item-status-${idx}" class="text-xs font-semibold px-2 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none">
+            <option value="Tốt">Tốt</option>
+            <option value="Hỏng">Hỏng</option>
+            <option value="Mất">Mất</option>
+          </select>
+        </div>
+      `).join('');
+
+      renderInventoryHistory();
+    }
+
+    function submitWorkerInventory() {
+      const workerName = document.getElementById('inv-worker-name').value.trim() || 'CNKT chưa nhập tên';
+      const workerUnit = document.getElementById('inv-worker-unit').value;
+      const role = document.getElementById('norm-role-filter').value;
+      const items = INITIAL_NORMS.filter(n => n.role === role);
+
+      let good = 0, broken = 0, lost = 0;
+      items.forEach((_, idx) => {
+        const val = document.getElementById(`inv-item-status-${idx}`)?.value || 'Tốt';
+        if (val === 'Tốt') good++;
+        else if (val === 'Hỏng') broken++;
+        else lost++;
+      });
+
+      appState.inventories.unshift({
+        time: new Date().toLocaleString('vi-VN'),
+        workerName,
+        workerUnit,
+        role,
+        summary: `Tốt: ${good} | Hỏng: ${broken} | Mất: ${lost}`
+      });
+      saveState();
+      renderInventoryHistory();
+      showToast(`Đã tiếp nhận phiếu kiểm kê của ${workerName} (${workerUnit})!`);
+    }
+
+    function renderInventoryHistory() {
+      document.getElementById('inv-history-count').textContent = appState.inventories.length;
+      const box = document.getElementById('inv-history-list');
+      if (appState.inventories.length === 0) {
+        box.innerHTML = `<p class="text-slate-400 italic">Chưa có phiếu kiểm kê mới gửi trong phiên này.</p>`;
+        return;
+      }
+      box.innerHTML = appState.inventories.slice(0, 5).map(inv => `
+        <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200 flex items-center justify-between">
+          <div>
+            <div class="font-bold text-slate-800">${inv.workerName} (${inv.workerUnit}) — ${inv.role}</div>
+            <div class="text-slate-600">${inv.summary}</div>
+          </div>
+          <span class="text-[10px] text-slate-500">${inv.time}</span>
+        </div>
+      `).join('');
+    }
+
+    // ==================== RENDER TAB 5: KẾ HOẠCH BỔ SUNG 2026 & THẨM ĐỊNH ====================
+    function renderPlansTable() {
+      const scopedUnit = getScopedUnitCode();
+      const plans = scopedUnit === 'ALL'
+        ? appState.plans
+        : appState.plans.filter(p => p.unit === scopedUnit);
+
+      document.getElementById('badge-plan-count').textContent = plans.length;
+      document.getElementById('plan-approved-count').textContent = plans.filter(p => p.decision === 'Đồng ý duyệt').length;
+      document.getElementById('plan-pending-count').textContent = plans.filter(p => p.decision !== 'Đồng ý duyệt').length;
+
+      const tbody = document.getElementById('plan-table-body');
+      if (plans.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400">Đơn vị này không có đăng ký bổ sung thiết bị năm 2026.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = plans.map(p => {
+        const cat = CATALOG.find(c => c.code === p.catCode);
+        // Đối chiếu tồn kho thực tế tại đơn vị
+        const unitAssets = appState.assets.filter(a => a.unit === p.unit && a.catCode === p.catCode);
+        const goodCnt = unitAssets.filter(a => a.status === 'Đang sử dụng tốt').length;
+        const badCnt = unitAssets.length - goodCnt;
+
+        const decBadge =
+          p.decision === 'Đồng ý duyệt'
+            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Đồng ý duyệt</span>'
+            : p.decision === 'Điều chuyển nội bộ'
+            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Điều chuyển nội bộ</span>'
+            : p.decision === 'Từ chối'
+            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Từ chối</span>'
+            : '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Chờ thẩm định</span>';
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-3 px-3 font-bold text-[#1B365D] whitespace-nowrap">${p.unit}</td>
+            <td class="py-3 px-3">
+              <div class="font-mono text-xs font-bold text-[#0284C7]">${p.catCode}</div>
+              <div class="font-semibold text-slate-800">${cat ? cat.name : p.catCode}</div>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-xs">${goodCnt} Tốt</span>
+              <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-xs ml-1">${badCnt} Hỏng/TL</span>
+            </td>
+            <td class="py-3 px-3 text-center font-extrabold text-base text-[#1B365D]">${p.qtyReq}</td>
+            <td class="py-3 px-3 hidden lg:table-cell text-xs text-slate-600 max-w-xs">${p.reason}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${decBadge}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+              ${(() => {
+                const allowGrp = getRolePermissions().canApprovePlanGroup;
+                const canApproveThis = allowGrp === 'ALL' || (cat && allowGrp === cat.group);
+                if (!canApproveThis) {
+                  return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 text-slate-400 text-[11px] font-medium" title="Vai trò hiện tại không có quyền phê duyệt mục này">🔒 Khóa duyệt</span>`;
+                }
+                return `
+                  <button onclick="updatePlanDecision(${p.id}, 'Đồng ý duyệt')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer">Duyệt</button>
+                  <button onclick="updatePlanDecision(${p.id}, 'Điều chuyển nội bộ')" class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-semibold cursor-pointer">Điều chuyển</button>
+                  <button onclick="updatePlanDecision(${p.id}, 'Từ chối')" class="px-2 py-1 rounded bg-slate-200 hover:bg-rose-600 text-slate-700 hover:text-white text-[11px] font-semibold cursor-pointer">Từ chối</button>
+                `;
+              })()}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updatePlanDecision(planId, decision) {
+      const plan = appState.plans.find(p => p.id === planId);
+      if (!plan) return;
+      const cat = CATALOG.find(c => c.code === plan.catCode);
+      const allowGrp = getRolePermissions().canApprovePlanGroup;
+      if (allowGrp !== 'ALL' && (!cat || allowGrp !== cat.group)) {
+        showToast('Từ chối thao tác: Vai trò của bạn không có quyền phê duyệt mục này!');
+        return;
+      }
+      plan.decision = decision;
+      saveState();
+      renderPlansTable();
+      showToast(`Đã cập nhật trạng thái đề xuất #${planId}: ${decision}`);
+    }
+
+    function updatePlanDecision(planId, decision) {
+      const plan = appState.plans.find(p => p.id === planId);
+      if (plan) {
+        plan.decision = decision;
+        saveState();
+        renderPlansTable();
+        showToast(`Đã cập nhật trạng thái đề xuất #${planId}: ${decision}`);
+      }
+    }
+
+    // ==================== MODALS: QR CODE, EDIT ASSET, ADD ASSET ====================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function openQrModal(qrId) {
+      const asset = appState.assets.find(a => a.qrId === qrId);
+      if (!asset) return;
+      document.getElementById('qr-label-code').textContent = asset.qrId;
+      document.getElementById('qr-label-name').textContent = asset.name;
+      document.getElementById('qr-label-unit').textContent = asset.unit;
+      document.getElementById('qr-label-cal').textContent = formatDateVN(asset.calDate);
+
+      const canvasBox = document.getElementById('qrcode-canvas');
+      canvasBox.innerHTML = '';
+      // Chỉ nhúng chuỗi định danh không dấu ngắn gọn vào mã QR để tránh tràn bộ đệm UTF-8 và dễ quét ở cự ly gần
+      const qrPayload = `${asset.qrId}|DV:${asset.unit}|KD:${asset.calDate || 'NA'}`;
+      try {
+        new QRCode(canvasBox, {
+          text: qrPayload,
+          width: 96,
+          height: 96,
+          colorDark: '#1B365D',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      } catch (err) {
+        console.error('Lỗi tạo mã QR:', err);
+        new QRCode(canvasBox, {
+          text: asset.qrId,
+          width: 96,
+          height: 96,
+          colorDark: '#1B365D',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.L
+        });
+      }
+      openModal('modal-qr-print');
+    }
+
+    function openEditAssetModal(qrId) {
+      const asset = appState.assets.find(a => a.qrId === qrId);
+      if (!asset) return;
+      const perms = getRolePermissions();
+      const isSameUnit = perms.scopeUnit === 'ALL' || perms.scopeUnit === asset.unit;
+
+      document.getElementById('edit-qr-id').value = asset.qrId;
+      document.getElementById('edit-modal-title').textContent = asset.qrId;
+      document.getElementById('edit-asset-name').textContent = asset.name;
+      document.getElementById('edit-status').value = asset.status;
+      document.getElementById('edit-cal-date').value = asset.calDate;
+      document.getElementById('edit-serial').value = asset.serial;
+      document.getElementById('edit-erp').value = asset.erpCode;
+      document.getElementById('edit-brand').value = asset.brand;
+      document.getElementById('edit-year').value = asset.year;
+      document.getElementById('edit-holder').value = asset.holder;
+      document.getElementById('edit-note').value = asset.note || '';
+
+      // Hiển thị lịch sử điều chuyển gắn với thiết bị này
+      const assetTransfers = appState.transfers.filter(t => t.newQrId === asset.qrId || t.oldQrId === asset.qrId || (Array.isArray(asset.transferHistory) && asset.transferHistory.includes(t.id)));
+      const tListEl = document.getElementById('edit-asset-transfer-list');
+      if (assetTransfers.length === 0) {
+        tListEl.innerHTML = `<div class="text-slate-400 italic">Thiết bị chưa phát sinh điều chuyển nội bộ.</div>`;
+      } else {
+        tListEl.innerHTML = assetTransfers.map(t => `
+          <div class="p-2 rounded-lg bg-indigo-50/70 border border-indigo-200/80 text-slate-700">
+            <div class="font-bold text-indigo-900">${formatDateVN(t.date)}: ${t.fromUnit} → ${t.toUnit} (${t.docNo})</div>
+            <div class="text-[11px] text-slate-600">Mã QR: <span class="font-mono">${t.oldQrId}</span> → <span class="font-mono font-bold">${t.newQrId}</span> | ${t.reason}</div>
+          </div>
+        `).join('');
+      }
+
+      // Áp dụng cơ chế khóa trường dữ liệu theo quyền
+      const allFields = ['edit-status', 'edit-cal-date', 'edit-serial', 'edit-erp', 'edit-brand', 'edit-year', 'edit-holder', 'edit-note'];
+      const lockNotice = document.getElementById('edit-lock-notice');
+      const saveBtn = document.getElementById('btn-save-asset');
+
+      allFields.forEach(fid => {
+        const el = document.getElementById(fid);
+        el.disabled = true;
+        el.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+      });
+      saveBtn.classList.add('hidden');
+      lockNotice.classList.remove('hidden');
+
+      if (perms.canEditAssetFull && isSameUnit) {
+        allFields.forEach(fid => {
+          const el = document.getElementById(fid);
+          el.disabled = false;
+          el.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+        });
+        saveBtn.classList.remove('hidden');
+        saveBtn.textContent = 'Lưu cập nhật';
+        lockNotice.classList.add('hidden');
+      } else if (perms.canEditCalDateOnly) {
+        ['edit-cal-date', 'edit-note'].forEach(fid => {
+          const el = document.getElementById(fid);
+          el.disabled = false;
+          el.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+        });
+        saveBtn.classList.remove('hidden');
+        saveBtn.textContent = 'Lưu hạn kiểm định';
+        lockNotice.textContent = '🔒 Chế độ Phòng An toàn: Bạn được phép cập nhật Hạn kiểm định & Ghi chú; các thông số gốc do Điện lực quản lý được khóa.';
+      } else if (perms.canReportBrokenOnly && isSameUnit) {
+        ['edit-status', 'edit-note'].forEach(fid => {
+          const el = document.getElementById(fid);
+          el.disabled = false;
+          el.classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+        });
+        saveBtn.classList.remove('hidden');
+        saveBtn.textContent = 'Gửi báo hỏng hiện trường';
+        lockNotice.textContent = '🔒 Chế độ Công nhân kỹ thuật: Bạn chỉ được cập nhật Trạng thái hư hỏng và Ghi chú hiện trường.';
+      } else {
+        lockNotice.textContent = '🔒 Chế độ Chỉ xem (Read-only): Vai trò hiện tại không có quyền chỉnh sửa lý lịch thiết bị của đơn vị này.';
+      }
+
+      openModal('modal-edit-asset');
+    }
+
+    // ==================== MODAL ĐIỀU CHUYỂN THIẾT BỊ NỘI BỘ ====================
+    function openTransferAssetModal(qrId) {
+      if (!getRolePermissions().canTransferAsset) {
+        showToast('Chỉ Phòng ban cấp Công ty (PKT, PAT, PKH) mới có quyền điều chuyển thiết bị!');
+        return;
+      }
+      const asset = appState.assets.find(a => a.qrId === qrId);
+      if (!asset) return;
+
+      document.getElementById('transfer-qr-id').value = asset.qrId;
+      document.getElementById('transfer-current-qr').textContent = asset.qrId;
+      document.getElementById('transfer-asset-name').textContent = asset.name;
+      document.getElementById('transfer-from-unit').textContent = asset.unit;
+      document.getElementById('transfer-date').value = '2026-12-14';
+      document.getElementById('transfer-doc-no').value = '';
+      document.getElementById('transfer-reason').value = '';
+
+      const toUnitSel = document.getElementById('transfer-to-unit');
+      toUnitSel.innerHTML = UNITS
+        .filter(u => u.code !== asset.unit)
+        .map(u => `<option value="${u.code}">${u.code} — ${u.name}</option>`)
+        .join('');
+
+      previewTransferQrCode();
+      openModal('modal-transfer-asset');
+    }
+
+    function previewTransferQrCode() {
+      const qrId = document.getElementById('transfer-qr-id').value;
+      const asset = appState.assets.find(a => a.qrId === qrId);
+      const toUnit = document.getElementById('transfer-to-unit').value;
+      if (!asset || !toUnit) return;
+      document.getElementById('transfer-new-qr-preview').textContent = computeNextQrCode(toUnit, asset.catCode);
+    }
+
+    function executeAssetTransfer(e) {
+      e.preventDefault();
+      if (!getRolePermissions().canTransferAsset) {
+        showToast('Từ chối thao tác: Bạn không có quyền điều chuyển thiết bị!');
+        return;
+      }
+      const oldQrId = document.getElementById('transfer-qr-id').value;
+      const asset = appState.assets.find(a => a.qrId === oldQrId);
+      if (!asset) return;
+
+      const fromUnit = asset.unit;
+      const toUnit = document.getElementById('transfer-to-unit').value;
+      const transferDate = document.getElementById('transfer-date').value;
+      const docNo = document.getElementById('transfer-doc-no').value.trim();
+      const reason = document.getElementById('transfer-reason').value.trim();
+      const newQrId = computeNextQrCode(toUnit, asset.catCode);
+
+      const roleNames = {
+        'ALL_PKT': 'Phòng Kỹ thuật (PKT)',
+        'ALL_PAT': 'Phòng An toàn (PAT)',
+        'ALL_PKH': 'Phòng Kế hoạch & VT (PKH)'
+      };
+      const actor = roleNames[appState.currentRole] || appState.currentRole;
+      const transferId = `DC-${String(appState.transfers.length + 1).padStart(3, '0')}`;
+
+      // Lưu nhật ký điều chuyển
+      appState.transfers.unshift({
+        id: transferId,
+        date: transferDate,
+        catCode: asset.catCode,
+        assetName: asset.name,
+        fromUnit,
+        oldQrId,
+        toUnit,
+        newQrId,
+        docNo,
+        reason,
+        actor
+      });
+
+      // Cập nhật đơn vị quản lý & mã QR mới trên tài sản cá thể
+      asset.unit = toUnit;
+      asset.qrId = newQrId;
+      asset.holder = `Kho thiết bị ${toUnit} (Nhận điều chuyển từ ${fromUnit})`;
+      asset.note = `[${formatDateVN(transferDate)}] Điều chuyển từ ${fromUnit} (${oldQrId}) theo ${docNo}. ${reason}`;
+      if (!Array.isArray(asset.transferHistory)) asset.transferHistory = [];
+      asset.transferHistory.push(transferId);
+
+      saveState();
+      closeModal('modal-transfer-asset');
+      refreshAllViews();
+      showToast(`Đã điều chuyển ${oldQrId} → ${newQrId} (${toUnit})!`);
+      openQrModal(newQrId);
+    }
+
+    function saveEditedAsset(e) {
+      e.preventDefault();
+      const qrId = document.getElementById('edit-qr-id').value;
+      const asset = appState.assets.find(a => a.qrId === qrId);
+      if (!asset) return;
+      const perms = getRolePermissions();
+      const isSameUnit = perms.scopeUnit === 'ALL' || perms.scopeUnit === asset.unit;
+
+      if (perms.canEditAssetFull && isSameUnit) {
+        asset.status = document.getElementById('edit-status').value;
+        asset.calDate = document.getElementById('edit-cal-date').value;
+        asset.serial = document.getElementById('edit-serial').value.trim();
+        asset.erpCode = document.getElementById('edit-erp').value.trim();
+        asset.brand = document.getElementById('edit-brand').value.trim();
+        asset.year = Number(document.getElementById('edit-year').value) || asset.year;
+        asset.holder = document.getElementById('edit-holder').value.trim();
+        asset.note = document.getElementById('edit-note').value.trim();
+      } else if (perms.canEditCalDateOnly) {
+        asset.calDate = document.getElementById('edit-cal-date').value;
+        asset.note = document.getElementById('edit-note').value.trim();
+      } else if (perms.canReportBrokenOnly && isSameUnit) {
+        asset.status = document.getElementById('edit-status').value;
+        asset.note = document.getElementById('edit-note').value.trim();
+      } else {
+        showToast('Từ chối lưu: Bạn không có quyền chỉnh sửa thiết bị này!');
+        return;
+      }
+
+      saveState();
+      closeModal('modal-edit-asset');
+      refreshAllViews();
+      showToast(`Đã cập nhật hồ sơ thiết bị ${qrId}`);
+    }
+
+    function openAddAssetModal() {
+      const perms = getRolePermissions();
+      if (!perms.canAddAsset) {
+        showToast('Vai trò hiện tại bị khóa quyền thêm mới thiết bị!');
+        return;
+      }
+      const scopedUnit = perms.scopeUnit;
+      const unitSelect = document.getElementById('add-unit');
+      if (scopedUnit !== 'ALL') {
+        unitSelect.value = scopedUnit;
+        unitSelect.disabled = true;
+      } else {
+        unitSelect.disabled = false;
+      }
+      previewNextQrCode();
+      openModal('modal-add-asset');
+    }
+
+    function computeNextQrCode(unit, catCode) {
+      const existing = appState.assets.filter(a => a.unit === unit && a.catCode === catCode);
+      const nextNum = String(existing.length + 1).padStart(2, '0');
+      return `${catCode}-${unit}-${nextNum}`;
+    }
+
+    function previewNextQrCode() {
+      const unit = document.getElementById('add-unit').value;
+      const catCode = document.getElementById('add-catalog-code').value;
+      document.getElementById('add-qr-preview').textContent = computeNextQrCode(unit, catCode);
+    }
+
+    function createNewAsset(e) {
+      e.preventDefault();
+      const unit = document.getElementById('add-unit').value;
+      const catCode = document.getElementById('add-catalog-code').value;
+      const catItem = CATALOG.find(c => c.code === catCode);
+      const qrId = computeNextQrCode(unit, catCode);
+
+      const newAsset = {
+        qrId,
+        catCode,
+        group: catItem.group,
+        name: catItem.name,
+        unit,
+        serial: document.getElementById('add-serial').value.trim() || `SN-${unit}-${Date.now().toString().slice(-4)}`,
+        erpCode: 'Đang đồng bộ ERP',
+        brand: 'Mới trang cấp 2026',
+        year: 2026,
+        calDate: document.getElementById('add-cal-date').value || '2027-06-30',
+        holder: `Kho thiết bị ${unit}`,
+        status: 'Đang sử dụng tốt',
+        note: 'Mới nhập kho và cấp mã QR định danh.'
+      };
+
+      appState.assets.unshift(newAsset);
+      saveState();
+      closeModal('modal-add-asset');
+      refreshAllViews();
+      showToast(`Đã tạo mới thiết bị ${qrId}`);
+      openQrModal(qrId);
+    }
+
+    function openQrLookupModal() {
+      const samples = appState.assets.slice(0, 6);
+      document.getElementById('qr-sample-chips').innerHTML = samples.map(s => `
+        <button onclick="document.getElementById('qr-lookup-input').value='${s.qrId}'; executeQrLookup();" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-100 text-xs font-mono font-bold text-[#1B365D] cursor-pointer">
+          ${s.qrId}
+        </button>
+      `).join('');
+      openModal('modal-qr-lookup');
+    }
+
+    function executeQrLookup() {
+      const code = document.getElementById('qr-lookup-input').value.trim().toUpperCase();
+      const found = appState.assets.find(a => a.qrId === code);
+      if (!found) {
+        showToast(`Không tìm thấy thiết bị có mã QR: ${code}`);
+        return;
+      }
+      closeModal('modal-qr-lookup');
+      openEditAssetModal(found.qrId);
+    }
+
+    // ==================== KHỞI TẠO OPTIONS & REFRESH ====================
+    function populateSelectOptions() {
+      const filterUnitSel = document.getElementById('filter-asset-unit');
+      const addUnitSel = document.getElementById('add-unit');
+      UNITS.forEach(u => {
+        filterUnitSel.insertAdjacentHTML('beforeend', `<option value="${u.code}">${u.code} — ${u.name}</option>`);
+        addUnitSel.insertAdjacentHTML('beforeend', `<option value="${u.code}">${u.code} — ${u.name}</option>`);
+      });
+
+      const addCatSel = document.getElementById('add-catalog-code');
+      CATALOG.filter(c => c.group === 'TB-KT' || c.group === 'TB-AT').forEach(c => {
+        addCatSel.insertAdjacentHTML('beforeend', `<option value="${c.code}">${c.code} — ${c.name}</option>`);
+      });
+    }
+
+    function refreshAllViews() {
+      renderDashboard();
+      renderAssetsTable();
+      renderCatalogTable();
+      renderNormsTable();
+      renderPlansTable();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      populateSelectOptions();
+      document.getElementById('role-selector').value = appState.currentRole;
+      handleRoleChange(appState.currentRole);
+      switchTab(appState.activeTab || 'dashboard');
+    });
+  </script>
+</body>
+</html>
